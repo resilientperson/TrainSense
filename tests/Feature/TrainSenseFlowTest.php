@@ -899,4 +899,17 @@ class TrainSenseFlowTest extends TestCase
         $httpsRes->assertOk();
         $httpsRes->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     }
+
+    public function test_custom_indonesian_error_pages_render_for_404_and_403(): void
+    {
+        $this->get('/halaman-tidak-ditemukan-xyz')
+            ->assertNotFound()
+            ->assertSee('Halaman Tidak Ditemukan')
+            ->assertSee('Kembali ke Beranda');
+
+        config(['app.demo_login_enabled' => false]);
+        $this->post('/login/demo')
+            ->assertForbidden()
+            ->assertSee('Akses Ditolak');
+    }
 }
