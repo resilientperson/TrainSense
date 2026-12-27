@@ -149,7 +149,7 @@
       <div class="card-head">
         <span class="eyebrow">Profil Olahraga</span>
         <h2 id="s-level">Level kebugaran &amp; olahraga utama</h2>
-        <p>Level menentukan rentang &ldquo;Beban Menengah&rdquo; pada fungsi keanggotaan fuzzy. Ubah level, lihat posisi beban 7 harimu bergeser.</p>
+        <p>Level menentukan rentang beban mingguan normal tubuhmu. Coba ubah level untuk melihat posisi beban 7 harimu saat ini.</p>
       </div>
 
       <div class="levels" role="radiogroup" aria-label="Level kebugaran">
@@ -217,7 +217,7 @@
           </div>
         </li>
         <li>
-          <div><strong>Peringatan lonjakan beban</strong><p>Beri tahu saat ACWR melewati 1.30 setelah sesi dicatat.</p></div>
+          <div><strong>Peringatan lonjakan beban</strong><p>Beri tahu saat rasio beban melewati batas aman (1.30) setelah sesi dicatat.</p></div>
           <span class="switch"><input type="checkbox" name="acwr_alert" value="1" {{ old('acwr_alert', $prefs['acwr_alert'] ?? true) ? 'checked' : '' }} aria-label="Aktifkan peringatan lonjakan beban" /><i></i></span>
         </li>
         <li>
@@ -230,7 +230,7 @@
         </li>
       </ul>
       <div class="fixed-rule" style="margin-top:16px">
-        <div><b>Zona aman ACWR</b><p>Aturan pengaman tetap, tidak dapat diubah.</p></div>
+        <div><b>Batas aman lonjakan beban</b><p>Standar keamanan fisiologis, aktif otomatis.</p></div>
         <span class="mono" style="font-weight:600">0.80–1.30</span>
       </div>
     </section>
@@ -254,7 +254,7 @@
           </div>
           <a href="{{ route('profile.export') }}" class="btn btn-ghost">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-            Ekspor CSV
+            Unduh Data (CSV)
           </a>
         </div>
         <div>

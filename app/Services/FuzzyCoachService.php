@@ -353,22 +353,22 @@ class FuzzyCoachService
         $fmtAcwr = number_format($acwr, 2, '.', '');
 
         if ($acwrDanger) {
-            return "Lonjakan beban terdeteksi (ACWR {$fmtAcwr}, beban 7 hari {$fmtLoad} AU). Ambil istirahat total besok, prioritaskan tidur 8 jam, hidrasi, dan peregangan ringan untuk mencegah cedera.";
+            return "Lonjakan beban terlalu tinggi terdeteksi (rasio {$fmtAcwr}, beban 7 hari {$fmtLoad} AU). Ambil istirahat total besok, prioritaskan tidur 8 jam, hidrasi, dan peregangan ringan untuk mencegah cedera.";
         }
 
         if ($poorSleepStreak) {
-            return "Kualitas tidur kurang baik dalam 2 sesi terakhir (beban 7 hari {$fmtLoad} AU). Turunkan intensitas menjadi pemulihan aktif 20–25 menit (RPE maks 3–4) dan fokus memperbaiki tidur.";
+            return "Kualitas tidur kurang baik dalam 2 sesi terakhir (beban 7 hari {$fmtLoad} AU). Turunkan intensitas menjadi pemulihan aktif 20–25 menit dengan usaha ringan (skala 1–4) dan fokus memperbaiki tidur.";
         }
 
         if ($heavyStreak) {
-            return "Tercatat 3 sesi latihan berat beruntun (RPE ≥ 8). Besok jadwalkan pemulihan aktif 25 menit seperti jalan santai atau mobility (RPE maks 4) agar otot pulih optimal.";
+            return "Tercatat 3 sesi latihan berat beruntun. Besok jadwalkan pemulihan aktif 25 menit seperti jalan santai atau peregangan ringan (skala 1–4) agar otot pulih optimal.";
         }
 
         return match ($zone) {
-            'ISTIRAHAT' => "Tubuh butuh pemulihan penuh (beban 7 hari {$fmtLoad} AU, ACWR {$fmtAcwr}). Hindari latihan berat, prioritaskan tidur 8 jam, hidrasi, dan peregangan ringan bila perlu.",
-            'EASY' => "Beban 7 hari cukup padat ({$fmtLoad} AU). Lakukan pemulihan aktif 25–30 menit seperti jalan santai atau stretching dengan usaha ringan (RPE maks 4).",
-            'NORMAL' => "Kondisi tubuh stabil (beban 7 hari {$fmtLoad} AU). Cocok untuk sesi latihan normal 45–60 menit dengan usaha sedang (RPE 5–7). Tetap jaga pemanasan.",
-            'INTENSIF' => "Kesiapan tubuh tinggi (beban 7 hari {$fmtLoad} AU). Cocok untuk sesi interval atau latihan kualitas (RPE 8) selama beban mingguan tetap terkendali.",
+            'ISTIRAHAT' => "Tubuh butuh pemulihan penuh (beban 7 hari {$fmtLoad} AU, rasio {$fmtAcwr}). Hindari latihan berat, prioritaskan tidur 8 jam, hidrasi, dan peregangan ringan bila perlu.",
+            'EASY' => "Beban 7 hari cukup padat ({$fmtLoad} AU). Lakukan pemulihan aktif 25–30 menit seperti jalan santai atau stretching dengan usaha ringan (skala 1–4).",
+            'NORMAL' => "Kondisi tubuh stabil (beban 7 hari {$fmtLoad} AU). Cocok untuk sesi latihan normal 45–60 menit dengan usaha sedang (skala 5–7). Tetap jaga pemanasan.",
+            'INTENSIF' => "Kesiapan tubuh tinggi (beban 7 hari {$fmtLoad} AU). Cocok untuk sesi interval atau latihan intensif (skala 8) selama beban mingguan tetap terkendali.",
             default => "Pertahankan pola latihan seimbang dengan pemanasan dan pemulihan yang cukup.",
         };
     }

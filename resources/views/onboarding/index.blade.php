@@ -14,9 +14,9 @@
 @endphp
 <div class="onboarding-wrap reveal">
   <div style="margin-bottom:20px">
-    <span class="eyebrow">Langkah Awal · Pengganti Admin</span>
+    <span class="eyebrow">Langkah Awal · Personalisasi</span>
     <h1 style="font-size:26px;margin-top:4px">Halo, {{ $user->name }}! Atur Profil Kebugaranmu</h1>
-    <p class="muted" style="margin-top:4px">TrainSense akan menyesuaikan rentang beban normal Fuzzy Tsukamoto berdasarkan data ini.</p>
+    <p class="muted" style="margin-top:4px">TrainSense akan menyesuaikan target beban mingguan dan saran latihan harian berdasarkan data tubuhmu.</p>
   </div>
 
   <form method="POST" action="{{ route('onboarding.store') }}" style="display:flex;flex-direction:column;gap:16px" novalidate>

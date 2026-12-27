@@ -62,7 +62,7 @@
     const acwr = total / CHRONIC;
 
     $('pvLoad').textContent = fmt(load);
-    $('pvFormula').textContent = `${d} mnt × RPE ${rpe}`;
+    $('pvFormula').textContent = `${d} mnt × intensitas ${rpe}`;
     $('pv7d').textContent = fmt(total);
     $('pv7dDelta').textContent = `+${fmt(load)}`;
     $('pvAcwr').textContent = acwr.toFixed(2);
@@ -84,7 +84,7 @@
       badge.className = 'badge badge-danger';
       badge.textContent = 'Bahaya';
       note.className = 'note danger';
-      note.textContent = 'Lonjakan beban di atas 1.50 meningkatkan risiko cedera. Pertimbangkan durasi atau RPE lebih rendah, atau jadwalkan istirahat besok.';
+      note.textContent = 'Lonjakan beban di atas 1.50 meningkatkan risiko cedera. Pertimbangkan durasi atau intensitas lebih ringan, atau jadwalkan istirahat besok.';
     }
     return validDur;
   }

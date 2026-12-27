@@ -158,7 +158,7 @@
       </fieldset>
 
       <fieldset>
-        <legend>Tingkat Usaha (RPE) <span class="hint">Seberapa berat sesi ini terasa?</span></legend>
+        <legend>Seberapa Berat Sesi Ini? <span class="hint">Skala 1 (sangat ringan) sampai 10 (maksimal)</span></legend>
         <div class="rpe-scale" id="rpeScale" data-initial="{{ $selectedRpe }}"></div>
         <div class="rpe-ends"><span>Sangat ringan</span><span>Maksimal</span></div>
         <div class="rpe-readout" aria-live="polite">
@@ -194,23 +194,23 @@
 
   <aside class="card preview reveal" style="animation-delay:.1s" aria-labelledby="preview-title" aria-live="polite">
     <div class="card-head" style="margin-bottom:0">
-      <h2 id="preview-title">Pratinjau Perhitungan</h2>
-      <span class="hint">Real-time</span>
+      <h2 id="preview-title">Perkiraan Dampak Sesi</h2>
+      <span class="hint">Langsung</span>
     </div>
 
     <div>
       <span class="card-title">Beban Sesi</span>
       <div class="load-big mono" style="margin-top:8px"><b id="pvLoad">315</b><span>AU</span></div>
-      <p class="formula mono" id="pvFormula">45 mnt × RPE 7</p>
+      <p class="formula mono" id="pvFormula">45 mnt × intensitas 7</p>
     </div>
 
     <ul class="stat-list">
       <li>
-        <span class="label">Beban 7 hari</span>
+        <span class="label">Total beban 7 hari</span>
         <span class="value mono"><span id="pv7d">{{ number_format($base7d + 315, 0, ',', '.') }}</span><span class="delta" id="pv7dDelta">+315</span></span>
       </li>
       <li>
-        <span class="label">Estimasi ACWR</span>
+        <span class="label">Rasio risiko cedera</span>
         <span class="value"><span class="mono" id="pvAcwr">1.00</span><span class="badge badge-safe" id="pvBadge">Aman</span></span>
       </li>
     </ul>
@@ -236,9 +236,9 @@
           <th scope="col">Tanggal</th>
           <th scope="col">Olahraga</th>
           <th scope="col" class="num">Durasi</th>
-          <th scope="col" class="num">RPE</th>
+          <th scope="col" class="num">Intensitas</th>
           <th scope="col" class="num">Tidur</th>
-          <th scope="col" class="num">Beban (AU)</th>
+          <th scope="col" class="num">Beban</th>
         </tr>
       </thead>
       <tbody>

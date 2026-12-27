@@ -171,12 +171,12 @@
     <p>Rentang {{ strtolower($user->level) }}: <span class="mono">{{ number_format($levelRange[0], 0, ',', '.') }}–{{ number_format($levelRange[1], 0, ',', '.') }}</span> AU</p>
   </article>
   <article class="card metric reveal" style="animation-delay:.15s">
-    <h3 class="card-title">Risiko Cedera (ACWR)</h3>
+    <h3 class="card-title">Keseimbangan Beban</h3>
     <div class="metric-value">
       <b class="mono">{{ number_format($rec->acwr, 2) }}</b>
       <span class="badge {{ $acwrBadgeClass }}">{{ $acwrBadgeLabel }}</span>
     </div>
-    <p>Zona aman: <span class="mono">0.80–1.30</span></p>
+    <p>Batas aman: <span class="mono">0.80–1.30</span></p>
   </article>
   <article class="card metric reveal" style="animation-delay:.2s">
     <h3 class="card-title">Tingkat Kelelahan</h3>
@@ -184,7 +184,7 @@
       <b class="mono">{{ number_format($rec->fatigue_index, 1) }}</b>
       <small class="mono">/ 10</small>
     </div>
-    <p>Dihitung dari RPE terakhir &amp; kualitas tidur</p>
+    <p>Dari sesi terakhir &amp; kualitas tidur</p>
   </article>
 </section>
 
@@ -192,7 +192,7 @@
   <article class="card reveal" style="animation-delay:.25s" aria-labelledby="chart-title">
     <div class="card-head">
       <h3 id="chart-title">Tren Beban Latihan 7 Hari Terakhir</h3>
-      <span class="muted" style="font-size:13px">{{ $weekRangeLabel }} · satuan AU</span>
+      <span class="muted" style="font-size:13px">{{ $weekRangeLabel }} · poin beban (AU)</span>
     </div>
     <div class="chart" role="img" aria-label="Diagram batang beban latihan 7 hari terakhir">
       <div class="y-axis mono" aria-hidden="true">
@@ -222,7 +222,7 @@
   </article>
 
   <article class="card reveal" style="animation-delay:.3s" aria-labelledby="rules-title">
-    <div class="card-head"><h3 id="rules-title">Status Aturan Pengaman</h3></div>
+    <div class="card-head"><h3 id="rules-title">Pengecekan Keamanan Tubuh</h3></div>
     <ul class="checklist">
       <li>
         <span class="check {{ $safety['acwr_status'] ?? 'safe' }}" aria-hidden="true">
@@ -233,7 +233,7 @@
           @endif
         </span>
         <div>
-          <span class="label">Lonjakan Beban ACWR</span>
+          <span class="label">Lonjakan Beban</span>
           <span class="value {{ $safety['acwr_status'] ?? 'safe' }}">{{ $safety['acwr_label'] ?? 'Aman' }}</span>
         </div>
       </li>
@@ -246,7 +246,7 @@
           @endif
         </span>
         <div>
-          <span class="label">Durasi Pemulihan</span>
+          <span class="label">Saran Intensitas Besok</span>
           <span class="value {{ $recoveryTone }}">{{ $recoveryLabel }}</span>
         </div>
       </li>
@@ -255,8 +255,8 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>
         </span>
         <div>
-          <span class="label">Metode Hitung</span>
-          <a href="{{ route('fuzzy.index') }}" class="value info" style="text-decoration:none">Fuzzy Tsukamoto →</a>
+          <span class="label">Analisis Kesiapan</span>
+          <a href="{{ route('fuzzy.index') }}" class="value info" style="text-decoration:none">Lihat Simulasi →</a>
         </div>
       </li>
     </ul>
@@ -272,9 +272,9 @@
           <th scope="col">Tanggal</th>
           <th scope="col">Olahraga</th>
           <th scope="col" class="num">Durasi</th>
-          <th scope="col" class="num">RPE</th>
+          <th scope="col" class="num">Intensitas</th>
           <th scope="col" class="num">Tidur</th>
-          <th scope="col" class="num">Beban (AU)</th>
+          <th scope="col" class="num">Beban</th>
           <th scope="col" class="num">Aksi</th>
         </tr>
       </thead>

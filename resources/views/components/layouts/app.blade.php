@@ -38,7 +38,7 @@
       </a>
       <a href="{{ route('fuzzy.index') }}" @if(request()->routeIs('fuzzy.*')) aria-current="page" @endif>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 16l4-6 4 3 5-8"/></svg>
-        Rincian Fuzzy &amp; Simulasi
+        Analisis &amp; Simulasi
       </a>
       <a href="{{ route('profile.edit') }}" @if(request()->routeIs('profile.*')) aria-current="page" @endif>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>

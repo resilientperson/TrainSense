@@ -35,10 +35,10 @@
 <div class="container">
   <section class="hero-land reveal">
     <div>
-      <span class="badge badge-primary">FUZZY TSUKAMOTO · ACWR · SESSION-RPE</span>
+      <span class="badge badge-primary">ASISTEN PELATIH PRIBADI BERBASIS AI</span>
       <h1>Asisten Pelatih AI untuk Latihan Terukur &amp; Bebas Cedera.</h1>
       <p class="lead">
-        TrainSense menyamakan beban latihan multi-olahraga (Lari, Gym, Sepeda, Renang, Futsal), memantau rasio risiko cedera <strong>ACWR</strong>, dan menghitung skor kesiapan tubuh secara transparan dengan <strong>27 aturan Fuzzy Tsukamoto</strong>.
+        TrainSense membantu kamu mencatat berbagai jenis olahraga (Lari, Gym, Sepeda, Renang, Futsal), menjaga agar beban latihan tidak berlebihan hingga cedera, dan memberi saran latihan terbaik untuk besok secara otomatis.
       </p>
       <div class="hero-cta">
         @auth
@@ -63,11 +63,11 @@
       </div>
       <div class="meter" role="presentation"><i></i></div>
       <div class="reco-mini">
-        Beban 7 hari cukup padat (<span class="mono">1.560 AU</span>). Lakukan pemulihan aktif <span class="mono">25–30</span> menit seperti jalan santai atau stretching dengan usaha ringan (RPE maks <span class="mono">4</span>).
+        Beban 7 hari cukup padat (<span class="mono">1.560</span> poin). Besok lakukan pemulihan aktif <span class="mono">25–30</span> menit seperti jalan santai atau stretching dengan usaha ringan.
       </div>
       <div class="mini-stats">
-        <div><span>Beban 7 Hari</span><b class="mono">1.560 AU</b></div>
-        <div><span>ACWR</span><b class="mono" style="color:var(--safe)">1.28</b></div>
+        <div><span>Beban 7 Hari</span><b class="mono">1.560</b></div>
+        <div><span>Rasio Aman</span><b class="mono" style="color:var(--safe)">1.28</b></div>
         <div><span>Kelelahan</span><b class="mono">7.0/10</b></div>
       </div>
     </div>
@@ -82,21 +82,21 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
         </div>
         <h3>Pelacakan Multi-Olahraga</h3>
-        <p>Mengonversi durasi dan RPE (1–10) menjadi satuan beban <strong>Arbitrary Units (AU)</strong> agar sesi lari, gym, sepeda, renang, dan futsal bisa dibandingkan secara adil.</p>
+        <p>Cukup masukkan lama latihan dan seberapa berat rasanya (skala 1–10), TrainSense otomatis menyamakan beban lari, gym, sepeda, renang, dan futsal ke satu angka yang mudah dipantau.</p>
       </article>
       <article class="card feat">
         <div class="feat-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         </div>
-        <h3>Deteksi Risiko Cedera (ACWR)</h3>
-        <p>Membandingkan beban akut 7 hari terhadap rata-rata kronis 28 hari. Zona aman <span class="mono">0.80–1.30</span> dijaga dengan aturan pengaman otomatis saat terjadi lonjakan beban.</p>
+        <h3>Cegah Cedera Sejak Dini</h3>
+        <p>Membandingkan beban latihanmu minggu ini dengan kebiasaan 4 minggu terakhir. Jika lonjakan terlalu drastis, sistem langsung memberi peringatan sebelum tubuh kelelahan.</p>
       </article>
       <article class="card feat">
         <div class="feat-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 16l4-6 4 3 5-8"/></svg>
         </div>
-        <h3>Fuzzy Tsukamoto Transparan</h3>
-        <p>Bukan kotak hitam. Setiap skor kesiapan dilengkapi visualisasi kurva fuzzifikasi, 27 aturan IF–THEN aktif, serta simulator <em>What-If</em> secara real-time.</p>
+        <h3>Saran Jelas &amp; Bisa Disimulasikan</h3>
+        <p>Bukan sekadar angka. Kamu bisa melihat alasan di balik skor kesiapan tubuhmu dan mencoba simulasi rencana latihan besok sebelum benar-benar melakukannya.</p>
       </article>
     </div>
   </section>
@@ -108,23 +108,23 @@
       <div class="card">
         <span class="step-num mono">01 · PROFIL AWAL</span>
         <h3 style="margin:6px 0">Pilih Level Kebugaran</h3>
-        <p class="muted">Tentukan level (Pemula, Menengah, atau Lanjut) agar sistem menyesuaikan rentang beban normal mingguanmu secara otomatis.</p>
+        <p class="muted">Tentukan level (Pemula, Menengah, atau Lanjut) agar sistem menyesuaikan batas beban mingguan yang pas untuk tubuhmu.</p>
       </div>
       <div class="card">
         <span class="step-num mono">02 · CATAT SESI</span>
-        <h3 style="margin:6px 0">Input Durasi, RPE &amp; Tidur</h3>
-        <p class="muted">Catat latihan dalam hitungan detik sambil melihat pratinjau beban sesi dan estimasi ACWR secara langsung.</p>
+        <h3 style="margin:6px 0">Catat Durasi, Intensitas &amp; Tidur</h3>
+        <p class="muted">Catat latihan dalam hitungan detik sambil melihat perkiraan beban latihan dan tingkat keamanannya secara langsung.</p>
       </div>
       <div class="card">
         <span class="step-num mono">03 · REKOMENDASI AI</span>
-        <h3 style="margin:6px 0">Terima Resep Latihan Besok</h3>
-        <p class="muted">Dapatkan skor kesiapan 0–100, zona latihan (Istirahat, Easy, Normal, Intensif), dan penjelasan hitung Fuzzy lengkap.</p>
+        <h3 style="margin:6px 0">Terima Saran Latihan Besok</h3>
+        <p class="muted">Dapatkan skor kesiapan 0–100, zona latihan (Istirahat, Easy, Normal, Intensif), dan panduan pemulihan yang mudah dipahami.</p>
       </div>
     </div>
   </section>
 </div>
 
 <footer class="land-foot">
-  TrainSense · Sistem Pelacakan Latihan &amp; Rekomendasi Beban Adaptif Berbasis Fuzzy Tsukamoto
+  TrainSense · Asisten Pelatih Pribadi untuk Latihan Sehat &amp; Terukur
 </footer>
 </x-layouts.guest>

@@ -122,10 +122,10 @@ class TrainSenseFlowTest extends TestCase
         $this->post('/login/demo');
         $user = auth()->user();
 
-        // Halaman Simulasi Fuzzy
+        // Halaman Analisis & Simulasi
         $this->get('/simulasi-fuzzy')
             ->assertOk()
-            ->assertSee('Rincian Fuzzy &amp; Simulasi', false)
+            ->assertSee('Analisis &amp; Simulasi Latihan', false)
             ->assertSee('48.9');
 
         // Ubah level menjadi Pemula -> recalculate

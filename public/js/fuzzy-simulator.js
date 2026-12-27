@@ -33,7 +33,7 @@
       ],
     },
     {
-      key: 'acwr', name: 'ACWR', unit: '', min: 0.4, max: 2,
+      key: 'acwr', name: 'Rasio Beban', unit: '', min: 0.4, max: 2,
       fmt: (v) => v.toFixed(2),
       ticks: [0.4, 0.8, 1.2, 1.6, 2.0],
       sets: [
@@ -66,10 +66,10 @@
   ];
 
   const ZONES = [
-    { max: 35, label: 'ZONA ISTIRAHAT', cls: 'danger', title: 'Istirahat total disarankan', text: 'Tubuh butuh pemulihan penuh. Hindari latihan, prioritaskan tidur 8 jam, hidrasi, dan peregangan ringan bila perlu.' },
-    { max: 60, label: 'ZONA EASY', cls: 'warn', title: 'Pemulihan aktif', text: 'Lakukan pemulihan aktif 25–30 menit seperti jalan santai atau stretching dengan usaha ringan (RPE maks 4).' },
-    { max: 80, label: 'ZONA NORMAL', cls: 'safe', title: 'Latihan normal', text: 'Kondisi baik untuk sesi biasa 45–60 menit dengan usaha sedang (RPE 5–7). Tetap jaga pemanasan.' },
-    { max: 101, label: 'ZONA INTENSIF', cls: 'primary', title: 'Siap sesi berat', text: 'Kesiapan tinggi. Cocok untuk interval atau sesi kualitas (RPE 8) selama beban mingguan tetap terkendali.' },
+    { max: 35, label: 'ZONA ISTIRAHAT', cls: 'danger', title: 'Istirahat total disarankan', text: 'Tubuh butuh pemulihan penuh. Hindari latihan berat, prioritaskan tidur 8 jam, hidrasi, dan peregangan ringan bila perlu.' },
+    { max: 60, label: 'ZONA EASY', cls: 'warn', title: 'Pemulihan aktif', text: 'Lakukan pemulihan aktif 25–30 menit seperti jalan santai atau stretching dengan usaha ringan (skala 1–4).' },
+    { max: 80, label: 'ZONA NORMAL', cls: 'safe', title: 'Latihan normal', text: 'Kondisi baik untuk sesi biasa 45–60 menit dengan usaha sedang (skala 5–7). Tetap jaga pemanasan.' },
+    { max: 101, label: 'ZONA INTENSIF', cls: 'primary', title: 'Siap sesi berat', text: 'Kesiapan tinggi. Cocok untuk sesi interval atau latihan intensif (skala 8) selama beban mingguan tetap terkendali.' },
   ];
   const zoneOf = (s) => ZONES.find((z) => s < z.max);
 
@@ -130,13 +130,13 @@
       <div class="matrix-title"><span>Beban ${ln}</span><span class="mono" id="mxMu${i}"></span></div>
       <div class="grid" role="table" aria-label="Aturan untuk beban ${ln}">
         <div role="row" style="display:contents">
-          <span class="h" role="columnheader"><span class="sr-only">ACWR / Kelelahan</span></span>
+          <span class="h" role="columnheader"><span class="sr-only">Rasio Beban / Kelelahan</span></span>
           ${FAT_NAMES.map((f) => `<span class="h" role="columnheader">Lelah ${f}</span>`).join('')}
         </div>
         ${ACWR_NAMES.map(
           (an, j) => `
           <div role="row" style="display:contents">
-            <span class="h row" role="rowheader">ACWR ${an}</span>
+            <span class="h row" role="rowheader">Rasio ${an}</span>
             ${[0, 1, 2].map((k) => `<div class="cell" role="cell" id="c${i}${j}${k}"><span class="out mono"></span><span class="a mono"></span></div>`).join('')}
           </div>`
         ).join('')}
@@ -196,12 +196,12 @@
       s += `<line x1="${X(r.z)}" x2="${X(r.z)}" y1="${Y(r.a)}" y2="${Y(0)}" stroke="${o.color}" stroke-dasharray="2 3"/><circle cx="${X(r.z)}" cy="${Y(r.a)}" r="4" fill="#fff" stroke="${o.color}" stroke-width="2"/>`;
     });
     const xz = X(res.score);
-    s += `<line x1="${xz}" x2="${xz}" y1="${pt - 6}" y2="${Y(0)}" stroke="${C.primary}" stroke-width="2.5"/><rect x="${Math.min(Math.max(xz - 34, 0), W - 68)}" y="${pt - 2}" width="68" height="20" rx="4" fill="${C.primary}"/><text x="${Math.min(Math.max(xz, 34), W - 34)}" y="${pt + 12}" text-anchor="middle" font-size="11" font-weight="600" fill="#fff" font-family="IBM Plex Mono">z* ${res.score.toFixed(1)}</text>`;
+    s += `<line x1="${xz}" x2="${xz}" y1="${pt - 6}" y2="${Y(0)}" stroke="${C.primary}" stroke-width="2.5"/><rect x="${Math.min(Math.max(xz - 38, 0), W - 76)}" y="${pt - 2}" width="76" height="20" rx="4" fill="${C.primary}"/><text x="${Math.min(Math.max(xz, 38), W - 38)}" y="${pt + 12}" text-anchor="middle" font-size="11" font-weight="600" fill="#fff" font-family="IBM Plex Mono">Skor ${res.score.toFixed(1)}</text>`;
     return s;
   }
 
   function cond(r) {
-    return `<span class="cond">Beban <b>${LOAD_NAMES[r.i]}</b> ∧ ACWR <b>${ACWR_NAMES[r.j]}</b> ∧ Lelah <b>${FAT_NAMES[r.k]}</b></span>`;
+    return `<span class="cond">Beban <b>${LOAD_NAMES[r.i]}</b> · Rasio <b>${ACWR_NAMES[r.j]}</b> · Lelah <b>${FAT_NAMES[r.k]}</b></span>`;
   }
 
   function render() {
@@ -224,14 +224,14 @@
     res.rules.forEach((r) => {
       const el = $(`c${r.i}${r.j}${r.k}`), o = OUT[r.out];
       el.querySelector('.out').textContent = 'R' + r.id + ' · ' + o.name.slice(0, 3).toUpperCase();
-      el.querySelector('.a').textContent = r.a > 0 ? 'α ' + f2(r.a) : '—';
+      el.querySelector('.a').textContent = r.a > 0 ? Math.round(r.a * 100) + '%' : '—';
       el.classList.toggle('on', r.a > 0);
       el.style.setProperty('--c', o.color);
       el.style.background = r.a > 0 ? `color-mix(in srgb, ${o.color} ${Math.round(6 + r.a * 22)}%, #fff)` : '';
     });
 
     LOAD_NAMES.forEach((_, i) => {
-      $('mxMu' + i).textContent = 'μ ' + f2(res.mu[0][i]);
+      $('mxMu' + i).textContent = Math.round(res.mu[0][i] * 100) + '% cocok';
       $('mx' + i).classList.toggle('dim', res.mu[0][i] === 0);
     });
 
@@ -266,7 +266,7 @@
 
     const top = res.act.reduce((m, r) => (r.a > m.a ? r : m), res.act[0]);
     $('kvRules').textContent = `${res.act.length} dari 27`;
-    $('kvTop').textContent = top ? `R${top.id} · α ${f2(top.a)}` : '—';
+    $('kvTop').textContent = top ? `Skenario #${top.id} (${Math.round(top.a * 100)}%)` : '—';
   }
 
   function setState(v, id) {

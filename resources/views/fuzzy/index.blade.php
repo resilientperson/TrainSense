@@ -1,4 +1,4 @@
-<x-layouts.app title="Rincian Fuzzy & Simulasi">
+<x-layouts.app title="Analisis & Simulasi Latihan">
 @push('styles')
 <style>
   .step { font-size: 12px; font-weight: 600; color: var(--primary); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
@@ -114,9 +114,9 @@
 >
   <header class="top reveal">
     <div>
-      <div class="crumb"><a href="{{ route('dashboard') }}">Dashboard AI</a><span aria-hidden="true">/</span><span>Rincian Fuzzy &amp; Simulasi</span></div>
-      <h1>Rincian Fuzzy &amp; Simulasi</h1>
-      <p>Lihat bagaimana skor kesiapan <span class="mono">{{ number_format($rec->readiness_score, 1) }}</span> dihitung dengan Fuzzy Tsukamoto (Level <strong>{{ $user->level }}</strong>: {{ number_format($levelRange[0], 0, ',', '.') }}–{{ number_format($levelRange[1], 0, ',', '.') }} AU), lalu coba skenario &ldquo;bagaimana jika&rdquo;.</p>
+      <div class="crumb"><a href="{{ route('dashboard') }}">Dashboard AI</a><span aria-hidden="true">/</span><span>Analisis &amp; Simulasi</span></div>
+      <h1>Analisis &amp; Simulasi Latihan</h1>
+      <p>Lihat bagaimana skor kesiapan <span class="mono">{{ number_format($rec->readiness_score, 1) }}</span> diperoleh untuk level <strong>{{ $user->level }}</strong> ({{ number_format($levelRange[0], 0, ',', '.') }}–{{ number_format($levelRange[1], 0, ',', '.') }} poin/minggu), lalu coba simulasi rencana latihanmu.</p>
     </div>
     <button class="btn btn-ghost" type="button" id="resetBtn">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
@@ -128,8 +128,8 @@
     <section class="card reveal" style="animation-delay:.05s" aria-labelledby="sim-title">
       <div class="card-head">
         <div>
-          <p class="step">Simulasi What-If</p>
-          <h2 id="sim-title">Ubah input, lihat kesiapan berubah</h2>
+          <p class="step">Simulasi Rencana</p>
+          <h2 id="sim-title">Ubah kondisi, lihat kesiapan berubah</h2>
         </div>
       </div>
       <div class="scenarios" role="group" aria-label="Skenario cepat" id="scenarios"></div>
@@ -141,16 +141,16 @@
           </div>
           <input type="range" id="inLoad" min="0" max="3000" step="10" value="{{ min(3000, (int) $rec->acute_load_7d) }}" aria-describedby="hLoad" />
           <div class="ticks mono" aria-hidden="true"><span>0</span><span>1.000</span><span>2.000</span><span>3.000</span></div>
-          <span class="hint" id="hLoad">Total durasi × RPE seluruh sesi 7 hari terakhir.</span>
+          <span class="hint" id="hLoad">Total durasi × intensitas seluruh sesi dalam 7 hari terakhir.</span>
         </div>
         <div class="slider">
           <div class="slider-top">
-            <label for="inAcwr">Rasio Beban (ACWR)</label>
+            <label for="inAcwr">Rasio Lonjakan Beban</label>
             <div class="slider-val"><b class="mono" id="vAcwr">{{ number_format((float) $rec->acwr, 2) }}</b></div>
           </div>
           <input type="range" id="inAcwr" min="0.4" max="2" step="0.01" value="{{ min(2, max(0.4, (float) $rec->acwr)) }}" aria-describedby="hAcwr" />
           <div class="ticks mono" aria-hidden="true"><span>0.40</span><span>0.80</span><span>1.20</span><span>1.60</span><span>2.00</span></div>
-          <span class="hint" id="hAcwr">Beban akut 7 hari dibanding rata-rata 28 hari. Zona aman 0.80–1.30.</span>
+          <span class="hint" id="hAcwr">Perbandingan beban minggu ini terhadap rata-rata 4 minggu terakhir. Batas aman 0.80–1.30.</span>
         </div>
         <div class="slider">
           <div class="slider-top">
@@ -159,7 +159,7 @@
           </div>
           <input type="range" id="inFat" min="0" max="10" step="0.1" value="{{ min(10, max(0, (float) $rec->fatigue_index)) }}" aria-describedby="hFat" />
           <div class="ticks mono" aria-hidden="true"><span>0</span><span>2.5</span><span>5</span><span>7.5</span><span>10</span></div>
-          <span class="hint" id="hFat">Dari RPE sesi terakhir dan kualitas tidur semalam.</span>
+          <span class="hint" id="hFat">Dari beratnya sesi terakhir dan kualitas tidur semalam.</span>
         </div>
       </div>
     </section>
@@ -187,9 +187,9 @@
       </div>
       <div class="note warn" id="reco"></div>
       <ul class="kv">
-        <li><span>Aturan aktif</span><b class="mono" id="kvRules">—</b></li>
-        <li><span>Aturan terkuat</span><b class="mono" id="kvTop">—</b></li>
-        <li><span>Level &amp; Metode</span><b>{{ $user->level }} · Fuzzy Tsukamoto</b></li>
+        <li><span>Skenario cocok</span><b class="mono" id="kvRules">—</b></li>
+        <li><span>Faktor utama</span><b class="mono" id="kvTop">—</b></li>
+        <li><span>Level Profil</span><b>{{ $user->level }}</b></li>
       </ul>
     </section>
   </div>
@@ -197,9 +197,9 @@
   <section class="card reveal" style="animation-delay:.15s" aria-labelledby="s1-title">
     <div class="card-head">
       <div>
-        <p class="step">Langkah 1 · Fuzzifikasi</p>
-        <h2 id="s1-title">Nilai tegas diubah menjadi derajat keanggotaan</h2>
-        <p>Garis vertikal menandai nilai input saat ini. Satu nilai bisa menjadi anggota lebih dari satu himpunan.</p>
+        <p class="step">Langkah 1 · Pembacaan Kondisi Tubuh</p>
+        <h2 id="s1-title">Bagaimana kondisimu saat ini dikategorikan</h2>
+        <p>Garis vertikal menandai posisimu sekarang. Satu kondisi bisa berada di antara dua kategori sekaligus.</p>
       </div>
     </div>
     <div class="mf-grid" id="mfGrid"></div>
@@ -208,9 +208,9 @@
   <section class="card reveal" style="animation-delay:.2s" aria-labelledby="s2-title">
     <div class="card-head">
       <div>
-        <p class="step">Langkah 2 · Inferensi</p>
-        <h2 id="s2-title">Basis aturan (27 aturan IF–THEN)</h2>
-        <p>Kekuatan tiap aturan (α) = nilai minimum dari ketiga derajat keanggotaan. Sel berwarna adalah aturan yang aktif.</p>
+        <p class="step">Langkah 2 · Evaluasi Skenario AI</p>
+        <h2 id="s2-title">27 Skenario Keputusan Pelatih</h2>
+        <p>Kotak berwarna menunjukkan skenario yang sedang cocok dengan kondisi tubuhmu saat ini.</p>
       </div>
     </div>
     <div class="matrices" id="matrices"></div>
@@ -218,13 +218,13 @@
       <span><i style="background:var(--danger)"></i>Kesiapan Rendah</span>
       <span><i style="background:var(--warn)"></i>Kesiapan Sedang</span>
       <span><i style="background:var(--safe)"></i>Kesiapan Tinggi</span>
-      <span>Baris = ACWR · Kolom = Kelelahan</span>
+      <span>Baris = Rasio Beban · Kolom = Kelelahan</span>
     </div>
     <div class="table-wrap">
       <table>
-        <caption class="sr-only">Aturan fuzzy yang aktif beserta nilai alfa dan z</caption>
+        <caption class="sr-only">Skenario yang cocok beserta tingkat kecocokan dan skornya</caption>
         <thead>
-          <tr><th>Aturan</th><th>Kondisi (IF)</th><th>Hasil (THEN)</th><th class="num">α-predikat</th><th class="num">z</th><th class="num">α × z</th></tr>
+          <tr><th>Skenario</th><th>Kondisi Tubuh</th><th>Saran Kesiapan</th><th class="num">Kecocokan</th><th class="num">Skor</th><th class="num">Kontribusi</th></tr>
         </thead>
         <tbody id="activeRows"></tbody>
       </table>
@@ -234,16 +234,16 @@
   <section class="card reveal" style="animation-delay:.25s" aria-labelledby="s3-title">
     <div class="card-head">
       <div>
-        <p class="step">Langkah 3 · Defuzzifikasi</p>
-        <h2 id="s3-title">Rata-rata terbobot menghasilkan skor akhir</h2>
-        <p>Pada Tsukamoto, setiap aturan menghasilkan nilai z tegas dari kurva output monoton, lalu dirata-rata dengan bobot α.</p>
+        <p class="step">Langkah 3 · Skor Kesiapan Akhir</p>
+        <h2 id="s3-title">Penggabungan seluruh skenario yang cocok</h2>
+        <p>Setiap skenario yang aktif digabungkan sesuai tingkat kecocokannya untuk menghasilkan skor akhir 0–100.</p>
       </div>
     </div>
     <div class="defuzz">
       <div class="formula">
         <div class="frac mono">
-          <span>z* =</span>
-          <span class="fr"><span>Σ (α<sub>i</sub> × z<sub>i</sub>)</span><span>Σ α<sub>i</sub></span></span>
+          <span>Skor =</span>
+          <span class="fr"><span>Total Kontribusi</span><span>Total Kecocokan</span></span>
           <span>=</span>
           <span class="fr"><span id="num">0</span><span id="den">0</span></span>
           <span>=</span>
