@@ -82,7 +82,6 @@ class FuzzyCoachService
         ];
 
         // Langkah 2: Inferensi (27 aturan IF-THEN dengan operator MIN)
-        $rules = [];
         $activeRules = [];
         $ruleId = 0;
 
@@ -92,9 +91,14 @@ class FuzzyCoachService
                     $ruleId++;
                     $out = self::RULES[$i][$j][$k];
                     $alpha = min($muLoad[$i], $muAcwr[$j], $muFatigue[$k]);
-                    $z = $alpha > 0 ? $this->inverseOutput($out, $alpha) : null;
 
-                    $rule = [
+                    if ($alpha <= 0) {
+                        continue;
+                    }
+
+                    $z = $this->inverseOutput($out, $alpha);
+
+                    $activeRules[] = [
                         'id' => $ruleId,
                         'code' => 'R' . $ruleId,
                         'load_set' => self::LOAD_NAMES[$i],
@@ -103,14 +107,9 @@ class FuzzyCoachService
                         'output' => $out,
                         'output_name' => self::OUTPUT_META[$out]['name'],
                         'alpha' => round($alpha, 6),
-                        'z' => $z !== null ? round($z, 4) : null,
-                        'alpha_z' => $z !== null ? round($alpha * $z, 6) : null,
+                        'z' => round($z, 4),
+                        'alpha_z' => round($alpha * $z, 6),
                     ];
-
-                    $rules[] = $rule;
-                    if ($alpha > 0) {
-                        $activeRules[] = $rule;
-                    }
                 }
             }
         }
@@ -219,6 +218,7 @@ class FuzzyCoachService
         }
 
         // Hitung Indeks Kelelahan dari sesi terbaru dalam 7 hari
+        /** @var WorkoutLog|null $latestLog */
         $latestLog = $logs7d->first();
         $prefs = $user->preferences;
         $useSleepFactor = (bool) ($prefs['sleep_factor'] ?? true);
@@ -272,8 +272,9 @@ class FuzzyCoachService
 
         if ($existing) {
             $existing->update($payload);
+            $existing->refresh();
 
-            return $existing->fresh();
+            return $existing;
         }
 
         return CoachingRecommendation::create(array_merge([

@@ -73,6 +73,10 @@
 
     $('#band').style.left = (lo / MAX) * 100 + '%';
     $('#band').style.width = ((hi - lo) / MAX) * 100 + '%';
+    const pin = $('#pin');
+    if (pin) {
+      pin.style.left = Math.min(100, (LOAD / MAX) * 100) + '%';
+    }
     const cat = $('#loadCat');
     const note = $('#loadNote');
     if (LOAD < lo) {

@@ -166,7 +166,7 @@
         <div class="track" aria-hidden="true">
           <div class="base"></div>
           <div class="band" id="band"></div>
-          <div class="pin" style="left:{{ min(100, ($acuteLoad7d / 3000) * 100) }}%"></div>
+          <div class="pin" id="pin"></div>
         </div>
         <div class="ticks mono" aria-hidden="true"><span>0</span><span>750</span><span>1.500</span><span>2.250</span><span>3.000</span></div>
         <p class="hint" id="loadNote">—</p>

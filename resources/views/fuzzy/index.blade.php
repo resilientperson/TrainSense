@@ -180,8 +180,8 @@
           <span style="flex:25;background:#F6DEBB"></span>
           <span style="flex:20;background:#CDE7E2"></span>
           <span style="flex:20;background:#D3DCEE"></span>
-          <i class="ghost" id="ghostMark" style="left:{{ $rec->readiness_score }}%"></i>
-          <i id="mark" style="left:{{ $rec->readiness_score }}%"></i>
+          <i class="ghost" id="ghostMark"></i>
+          <i id="mark"></i>
         </div>
         <div class="zone-labels" aria-hidden="true" style="margin-top:8px"><span>Istirahat</span><span>Easy</span><span>Normal</span><span>Intensif</span></div>
       </div>
