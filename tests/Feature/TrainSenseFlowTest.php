@@ -779,4 +779,28 @@ class TrainSenseFlowTest extends TestCase
         $simPage->assertOk();
         $simPage->assertSee('ZONA EASY');
     }
+
+    public function test_dashboard_sport_filter_acwr_meter_and_compact_pagination(): void
+    {
+        $this->post('/login/demo');
+
+        // Dashboard menampilkan meteran ACWR & paginasi 10 sesi (14 sesi -> 2 halaman)
+        $dash = $this->get('/dashboard');
+        $dash->assertOk();
+        $dash->assertSee('acwr-track');
+        $dash->assertSee('Menampilkan 1–10 dari 14 sesi');
+
+        // Filter olahraga Futsal
+        $filtered = $this->get('/dashboard?sport=Futsal');
+        $filtered->assertOk();
+        $filtered->assertSee('Futsal');
+        $filtered->assertSee('Menampilkan 1–2 dari 2 sesi');
+
+        // Catat latihan memakai label "Rasio lonjakan beban" & mobile sticky preview
+        $this->get('/catat-latihan')
+            ->assertOk()
+            ->assertSee('Rasio lonjakan beban')
+            ->assertDontSee('Rasio risiko cedera')
+            ->assertSee('mobile-sticky-preview');
+    }
 }

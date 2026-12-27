@@ -202,9 +202,22 @@
   <article class="card metric reveal" style="animation-delay:.15s">
     <h3 class="card-title">Keseimbangan Beban</h3>
     @if ($acwrReady)
+      @php
+        $acwrPct = min(100, max(0, (($rec->acwr - 0.4) / 1.8) * 100));
+      @endphp
       <div class="metric-value">
         <b class="mono">{{ number_format($rec->acwr, 2) }}</b>
         <span class="badge {{ $acwrBadgeClass }}">{{ $acwrBadgeLabel }}</span>
+      </div>
+      <div class="acwr-meter-wrap" aria-hidden="true">
+        <div class="acwr-track"><i style="left:{{ number_format($acwrPct, 1, '.', '') }}%"></i></div>
+        <div class="acwr-labels mono">
+          <span>0.4</span>
+          <span style="left:22.2%">0.8</span>
+          <span style="left:50%">1.3</span>
+          <span style="left:61.1%">1.5</span>
+          <span>2.2</span>
+        </div>
       </div>
       <p>Batas aman: <span class="mono">0.80–1.30</span></p>
     @else
@@ -288,7 +301,18 @@
 </section>
 
 <section class="card reveal" style="animation-delay:.35s" aria-labelledby="history-title">
-  <div class="card-head"><h3 id="history-title">Riwayat Latihan Terakhir</h3></div>
+  <div class="card-head" style="align-items:center">
+    <h3 id="history-title">Riwayat Latihan Terakhir</h3>
+    <form method="GET" action="{{ route('dashboard') }}" style="display:flex;align-items:center;gap:8px">
+      <label for="sportFilter" class="sr-only">Filter olahraga</label>
+      <select id="sportFilter" name="sport" class="input" style="min-height:34px;padding:4px 10px;width:auto;font-size:13px" onchange="this.form.submit()">
+        <option value="">Semua Olahraga</option>
+        @foreach ($sportTypes as $sport)
+          <option value="{{ $sport }}" {{ $selectedSport === $sport ? 'selected' : '' }}>{{ $sport }}</option>
+        @endforeach
+      </select>
+    </form>
+  </div>
   <div class="table-wrap history-table">
     <table>
       <thead>
@@ -374,13 +398,31 @@
           <a href="{{ $sessions->previousPageUrl() }}" aria-label="Sebelumnya">‹</a>
         @endif
 
-        @for ($page = 1; $page <= $sessions->lastPage(); $page++)
-          @if ($page === $sessions->currentPage())
+        @php
+          $cur = $sessions->currentPage();
+          $last = $sessions->lastPage();
+          $pagesToShow = array_values(array_unique(array_filter([
+              1,
+              $cur > 2 ? $cur - 1 : null,
+              $cur,
+              $cur < $last - 1 ? $cur + 1 : null,
+              $last,
+          ], fn ($p) => $p !== null && $p >= 1 && $p <= $last)));
+          sort($pagesToShow);
+          $prevPage = null;
+        @endphp
+
+        @foreach ($pagesToShow as $page)
+          @if ($prevPage !== null && $page - $prevPage > 1)
+            <span class="disabled" aria-hidden="true">…</span>
+          @endif
+          @if ($page === $cur)
             <span aria-current="page">{{ $page }}</span>
           @else
             <a href="{{ $sessions->url($page) }}">{{ $page }}</a>
           @endif
-        @endfor
+          @php $prevPage = $page; @endphp
+        @endforeach
 
         @if ($sessions->hasMorePages())
           <a href="{{ $sessions->nextPageUrl() }}" aria-label="Berikutnya">›</a>

@@ -72,6 +72,16 @@
     zoneEl.className = 'badge ' + data.zone_badge;
     zoneEl.textContent = data.zone_label;
 
+    const mobLoad = $('mobLoad');
+    const mobScore = $('mobScore');
+    const mobZone = $('mobZone');
+    if (mobLoad) mobLoad.textContent = fmt(data.session_load);
+    if (mobScore) mobScore.textContent = Number(data.readiness_score).toFixed(1);
+    if (mobZone) {
+      mobZone.className = 'badge ' + data.zone_badge;
+      mobZone.textContent = data.zone_label;
+    }
+
     const flags = data.safety_flags || {};
     const badge = $('pvBadge');
     const trackWrap = $('pvAcwrTrackWrap');

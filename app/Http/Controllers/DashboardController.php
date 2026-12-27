@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\WorkoutLog;
 use App\Services\FuzzyCoachService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -80,10 +81,20 @@ class DashboardController extends Controller
         }
         $monthChartMax = max(2000, (int) (ceil($maxWeekVal / 500) * 500));
 
-        $sessions = $user->workoutLogs()
+        $selectedSport = $request->query('sport');
+        if (! in_array($selectedSport, WorkoutLog::SPORT_TYPES, true)) {
+            $selectedSport = null;
+        }
+
+        $sessionsQuery = $user->workoutLogs()
             ->orderByDesc('workout_date')
-            ->orderByDesc('id')
-            ->paginate(4)
+            ->orderByDesc('id');
+        if ($selectedSport) {
+            $sessionsQuery->where('sport_type', $selectedSport);
+        }
+
+        $sessions = $sessionsQuery
+            ->paginate(10)
             ->withQueryString();
 
         $latestLog = $user->workoutLogs()
@@ -109,6 +120,8 @@ class DashboardController extends Controller
             'monthChartMax' => $monthChartMax,
             'monthRangeLabel' => $start28d->copy()->locale('id')->translatedFormat('j M') . '–' . $today->copy()->locale('id')->translatedFormat('j M Y'),
             'sessions' => $sessions,
+            'sportTypes' => WorkoutLog::SPORT_TYPES,
+            'selectedSport' => $selectedSport,
             'latestLog' => $latestLog,
             'levelRange' => $levelRange,
             'safety' => $safety,

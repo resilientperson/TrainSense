@@ -56,9 +56,6 @@
   .stat-list .label { font-size: 13px; color: var(--muted); }
   .stat-list .value { font-weight: 600; display: flex; align-items: center; gap: 8px; }
   .delta { font-size: 12px; color: var(--muted); font-weight: 500; }
-  .acwr-track { position: relative; height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--border) 0 26.7%, #CDE7E2 26.7% 43.3%, #F6DEBB 43.3% 50%, #EFC9C9 50% 100%); }
-  .acwr-track i { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: var(--card); border: 3px solid var(--text); transform: translate(-50%, -50%); transition: left .3s ease; }
-  .acwr-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
   .note { font-size: 13px; line-height: 1.6; padding: 14px; border-radius: 10px; background: #F8FAFC; border: 1px solid var(--border); text-wrap: pretty; }
   .note.warn { background: #FFFBF3; border-color: #F3DDB8; }
   .note.danger { background: #FDF5F5; border-color: #F0CFCF; }
@@ -202,7 +199,7 @@
         <span class="value mono"><span id="pv7d">{{ number_format($initialPreview['acute_load_7d'], 0, ',', '.') }}</span><span class="delta" id="pv7dDelta">0</span></span>
       </li>
       <li>
-        <span class="label">Rasio risiko cedera</span>
+        <span class="label">Rasio lonjakan beban</span>
         <span class="value"><span class="mono" id="pvAcwr">{{ $initialPreview['acwr_ready'] ? number_format($initialPreview['acwr'], 2) : 'Data belum cukup' }}</span><span class="badge badge-safe" id="pvBadge">Aman</span></span>
       </li>
       <li>
@@ -211,9 +208,15 @@
       </li>
     </ul>
 
-    <div id="pvAcwrTrackWrap" style="display:flex;flex-direction:column;gap:6px">
+    <div id="pvAcwrTrackWrap" class="acwr-meter-wrap">
       <div class="acwr-track" aria-hidden="true"><i id="pvMarker" style="left:50%"></i></div>
-      <div class="acwr-labels mono" aria-hidden="true"><span>0.40</span><span>0.80</span><span>1.30</span><span>1.50</span><span>2.20</span></div>
+      <div class="acwr-labels mono" aria-hidden="true">
+        <span>0.40</span>
+        <span style="left:22.2%">0.80</span>
+        <span style="left:50%">1.30</span>
+        <span style="left:61.1%">1.50</span>
+        <span>2.20</span>
+      </div>
     </div>
 
     <p class="note" id="pvNote">{{ $initialPreview['prescription_text'] }}</p>

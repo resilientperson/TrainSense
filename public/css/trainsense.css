@@ -4,7 +4,7 @@
   --border: #E2E8F0;
   --primary: #1E3A8A;
   --text: #0F172A;
-  --muted: #64748B;
+  --muted: #526077;
   --safe: #0F766E;
   --warn: #B45309;
   --danger: #991B1B;
@@ -185,6 +185,22 @@ td { border-bottom: 1px solid var(--border); }
 td.num, th.num { text-align: right; }
 .sport { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
 .sport i { width: 8px; height: 8px; border-radius: 2px; background: var(--primary); }
+
+/* Shared ACWR Meter (0.40 - 2.20 scale: 0.80=22.2%, 1.30=50%, 1.50=61.1%) */
+.acwr-meter-wrap { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.acwr-track {
+  position: relative; height: 6px; border-radius: 99px;
+  background: linear-gradient(90deg, var(--border) 0 22.2%, #CDE7E2 22.2% 50%, #F6DEBB 50% 61.1%, #EFC9C9 61.1% 100%);
+}
+.acwr-track i {
+  position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--card); border: 3px solid var(--text);
+  transform: translate(-50%, -50%); transition: left .3s ease;
+}
+.acwr-labels { position: relative; height: 16px; font-size: 11px; color: var(--muted); }
+.acwr-labels span { position: absolute; top: 0; transform: translateX(-50%); }
+.acwr-labels span:first-child { left: 0; transform: none; }
+.acwr-labels span:last-child { left: 100%; transform: translateX(-100%); }
 
 /* Toast */
 .toast {
