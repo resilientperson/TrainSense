@@ -20,11 +20,12 @@ class DashboardController extends Controller
         $recommendation = $fuzzy->getCurrentRecommendation($user, $today);
 
         $start7d = $today->copy()->subDays(6);
-        $logs7d = $user->workoutLogs()
+        $rawLogs7d = $user->workoutLogs()
             ->whereDate('workout_date', '>=', $start7d->toDateString())
             ->whereDate('workout_date', '<=', $today->toDateString())
-            ->get()
-            ->groupBy(fn ($log) => $log->workout_date->toDateString());
+            ->get();
+        $sessionsCount7d = $rawLogs7d->count();
+        $logs7d = $rawLogs7d->groupBy(fn ($log) => $log->workout_date->toDateString());
 
         $dayMap = [
             0 => 'Min',
@@ -111,8 +112,21 @@ class DashboardController extends Controller
             'override_applied' => false,
         ];
 
+        $hour = Carbon::now('Asia/Jakarta')->hour;
+        $greeting = match (true) {
+            $hour >= 4 && $hour < 11 => 'Selamat pagi',
+            $hour >= 11 && $hour < 15 => 'Selamat siang',
+            $hour >= 15 && $hour < 18 => 'Selamat sore',
+            default => 'Selamat malam',
+        };
+        $firstName = explode(' ', trim($user->name ?: 'Atlet'))[0];
+
         return view('dashboard.index', [
             'user' => $user,
+            'greeting' => $greeting,
+            'firstName' => $firstName,
+            'sessionsCount7d' => $sessionsCount7d,
+            'weeklyTarget' => (int) ($user->weekly_target ?: 4),
             'rec' => $recommendation,
             'weekBars' => $weekBars,
             'chartMax' => $chartMax,

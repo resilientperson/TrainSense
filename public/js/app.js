@@ -24,4 +24,34 @@
   if (flashToast && flashToast.dataset.message) {
     window.showToast(flashToast.dataset.message);
   }
+
+  // Interactive Info Tooltips (?)
+  const closeAllTips = (except = null) => {
+    document.querySelectorAll('.info-tip-btn').forEach((b) => {
+      if (b === except) return;
+      b.setAttribute('aria-expanded', 'false');
+      const pop = document.getElementById(b.getAttribute('aria-controls'));
+      if (pop) pop.hidden = true;
+    });
+  };
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.info-tip-btn');
+    if (btn) {
+      const pop = document.getElementById(btn.getAttribute('aria-controls'));
+      if (!pop) return;
+      const willOpen = pop.hidden;
+      closeAllTips(btn);
+      pop.hidden = !willOpen;
+      btn.setAttribute('aria-expanded', String(willOpen));
+      return;
+    }
+    if (!e.target.closest('.info-tip')) {
+      closeAllTips();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeAllTips();
+  });
 })();

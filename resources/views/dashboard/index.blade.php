@@ -1,17 +1,25 @@
 <x-layouts.app title="Dashboard Pelatih AI">
 @push('styles')
 <style>
-  .hero { display: grid; grid-template-columns: auto 1fr; gap: 32px; align-items: stretch; }
-  .hero-score { display: flex; flex-direction: column; gap: 12px; padding-right: 32px; border-right: 1px solid var(--border); }
-  .score { display: flex; align-items: baseline; gap: 6px; }
-  .score b { font-size: 56px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
-  .score span { font-size: 18px; color: var(--muted); }
-  .meter { height: 6px; background: var(--bg); border-radius: 99px; overflow: hidden; width: 220px; }
-  .meter i { display: block; height: 100%; border-radius: 99px; }
-  .meter-danger i { background: var(--danger); }
-  .meter-warn i { background: var(--warn); }
-  .meter-safe i { background: var(--safe); }
-  .meter-primary i { background: var(--primary); }
+  .hero { display: grid; grid-template-columns: auto 1fr; gap: 32px; align-items: center; }
+  .hero.tone-warn { background: linear-gradient(135deg, #FFFFFF 55%, #FFFBF3 100%); border-color: #F3DDB8; }
+  .hero.tone-safe { background: linear-gradient(135deg, #FFFFFF 55%, #F2FAF8 100%); border-color: #CDE7E2; }
+  .hero.tone-primary { background: linear-gradient(135deg, #FFFFFF 55%, #F2F5FC 100%); border-color: #C7D2E6; }
+  .hero.tone-danger { background: linear-gradient(135deg, #FFFFFF 55%, #FDF5F5 100%); border-color: #F0CFCF; }
+  .hero-score { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-right: 32px; border-right: 1px solid var(--border); min-width: 190px; }
+
+  .greet-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  .target-pill {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 5px 12px; border-radius: 99px; background: var(--card);
+    border: 1px solid var(--border); font-size: 12.5px; color: var(--text);
+  }
+  .target-pill.done { background: #E6F4F1; border-color: #B8DDD5; color: var(--safe); }
+  .target-bar { width: 52px; height: 5px; border-radius: 99px; background: var(--border); overflow: hidden; }
+  .target-bar i { display: block; height: 100%; background: var(--primary); border-radius: 99px; }
+  .target-pill.done .target-bar i { background: var(--safe); }
+
+  .metric-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 
   .hero-reco { display: flex; flex-direction: column; gap: 12px; justify-content: center; }
   .hero-reco h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
@@ -155,31 +163,79 @@
       'EASY' => 'warn',
       default => 'safe',
   };
+  $ringStroke = match ($zoneTone) {
+      'danger' => '#991B1B',
+      'warn' => '#B45309',
+      'safe' => '#0F766E',
+      default => '#1E3A8A',
+  };
+  $ringCircumference = 351.86; // 2 * pi * 56
+  $ringPct = $noData ? 0 : min(100, max(0, (float) $rec->readiness_score));
+  $ringTargetOffset = round($ringCircumference * (1 - ($ringPct / 100)), 2);
+  $targetPct = min(100, (int) round(($sessionsCount7d / max(1, $weeklyTarget)) * 100));
+  $targetDone = $sessionsCount7d >= $weeklyTarget;
+
+  $sportMeta = [
+      'Lari' => ['cls' => 'sport-lari', 'icon' => '<path d="M13 4a1.5 1.5 0 1 0 0-.01M7 21l3-6 3 2v4M10 15l1-5 4 2 3-1M8 10l3-1"/>'],
+      'Gym' => ['cls' => 'sport-gym', 'icon' => '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>'],
+      'Sepeda' => ['cls' => 'sport-sepeda', 'icon' => '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l2 7M9 6h3"/>'],
+      'Renang' => ['cls' => 'sport-renang', 'icon' => '<path d="M3 17c2 0 2-1.5 4.5-1.5S9.5 17 12 17s2-1.5 4.5-1.5S18.5 17 21 17M7 13l4-5 4 3"/>'],
+      'Futsal' => ['cls' => 'sport-futsal', 'icon' => '<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/>'],
+      'Lainnya' => ['cls' => 'sport-lainnya', 'icon' => '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'],
+  ];
 @endphp
 
 <header class="top reveal">
   <div>
-    <h1>Dashboard Pelatih AI</h1>
-    <p><time datetime="{{ $todayIso }}">{{ $todayLabel }}</time></p>
+    <span class="eyebrow">Dashboard Pelatih AI</span>
+    <h1 style="margin-top:2px">{{ $greeting }}, {{ $firstName }}</h1>
+    <div class="greet-row">
+      <p><time datetime="{{ $todayIso }}">{{ $todayLabel }}</time></p>
+      <span class="target-pill{{ $targetDone ? ' done' : '' }}">
+        <span class="mono" style="font-weight:600">{{ $sessionsCount7d }}/{{ $weeklyTarget }}</span> sesi minggu ini
+        <span class="target-bar" aria-hidden="true"><i style="width:{{ $targetPct }}%"></i></span>
+        @if ($targetDone)
+          <strong>Target tercapai</strong>
+        @endif
+      </span>
+    </div>
   </div>
   <a class="btn-primary" href="{{ route('workouts.create') }}">+ Catat Latihan</a>
 </header>
 
-<section class="card hero reveal" style="animation-delay:.05s" aria-labelledby="hero-title">
+<section class="card hero tone-{{ $zoneTone }} reveal" style="animation-delay:.05s" aria-labelledby="hero-title">
   <div class="hero-score">
     <span class="card-title">Skor Kesiapan</span>
     @if ($noData)
-      <div class="score" aria-label="Belum cukup data">
-        <b style="font-size:28px;line-height:1.2">Belum cukup data</b>
+      <div class="ring-wrap" aria-label="Belum cukup data">
+        <svg class="ring-svg" viewBox="0 0 136 136" aria-hidden="true">
+          <circle class="ring-bg" cx="68" cy="68" r="56" />
+        </svg>
+        <div class="ring-center">
+          <b style="font-size:15px;color:var(--muted)">Belum cukup data</b>
+        </div>
       </div>
-      <div class="meter meter-primary" role="presentation"><i style="width: 0%"></i></div>
       <span class="badge badge-primary">BELUM CUKUP DATA</span>
     @else
-      <div class="score mono" aria-label="Skor kesiapan {{ number_format($rec->readiness_score, 1) }} dari 100">
-        <b>{{ number_format($rec->readiness_score, 1) }}</b><span>/ 100</span>
-      </div>
-      <div class="meter meter-{{ $zoneTone }}" role="presentation">
-        <i style="width: {{ min(100, max(0, $rec->readiness_score)) }}%"></i>
+      <div class="ring-wrap" aria-label="Skor kesiapan {{ number_format($rec->readiness_score, 1) }} dari 100">
+        <svg class="ring-svg" viewBox="0 0 136 136" aria-hidden="true">
+          <circle class="ring-bg" cx="68" cy="68" r="56" />
+          <circle
+            class="ring-fg"
+            id="readinessRing"
+            cx="68"
+            cy="68"
+            r="56"
+            stroke="{{ $ringStroke }}"
+            stroke-dasharray="{{ $ringCircumference }}"
+            stroke-dashoffset="{{ $ringCircumference }}"
+            data-target-offset="{{ $ringTargetOffset }}"
+          />
+        </svg>
+        <div class="ring-center mono">
+          <b id="readinessScoreNum" data-target="{{ number_format($rec->readiness_score, 1, '.', '') }}">{{ number_format($rec->readiness_score, 1) }}</b>
+          <span>dari 100</span>
+        </div>
       </div>
       <span class="badge {{ $rec->zone_badge_class }}">{{ $rec->zone_label }}</span>
     @endif
@@ -207,16 +263,28 @@
 </section>
 
 <section class="metrics" aria-label="Metrik utama">
-  <article class="card metric reveal" style="animation-delay:.1s">
-    <h3 class="card-title">Beban Latihan 7 Hari</h3>
+  <article class="card card-interactive metric reveal" style="animation-delay:.1s">
+    <div class="metric-head">
+      <h3 class="card-title">Beban Latihan 7 Hari</h3>
+      <span class="info-tip">
+        <button type="button" class="info-tip-btn" aria-expanded="false" aria-controls="tip-load" aria-label="Penjelasan Beban Latihan 7 Hari">?</button>
+        <span class="info-tip-pop" id="tip-load" role="tooltip" hidden>Total poin beban (durasi × intensitas) semua latihanmu selama 7 hari terakhir dalam satuan AU.</span>
+      </span>
+    </div>
     <div class="metric-value">
       <b class="mono">{{ number_format($rec->acute_load_7d, 0, ',', '.') }}</b>
       <small class="mono">AU</small>
     </div>
     <p>Rentang {{ strtolower($user->level) }}: <span class="mono">{{ number_format($levelRange[0], 0, ',', '.') }}–{{ number_format($levelRange[1], 0, ',', '.') }}</span> AU</p>
   </article>
-  <article class="card metric reveal" style="animation-delay:.15s">
-    <h3 class="card-title">Keseimbangan Beban</h3>
+  <article class="card card-interactive metric reveal" style="animation-delay:.15s">
+    <div class="metric-head">
+      <h3 class="card-title">Keseimbangan Beban</h3>
+      <span class="info-tip">
+        <button type="button" class="info-tip-btn" aria-expanded="false" aria-controls="tip-acwr" aria-label="Penjelasan Keseimbangan Beban">?</button>
+        <span class="info-tip-pop" id="tip-acwr" role="tooltip" hidden>Perbandingan beban minggu ini dengan kebiasaan 4 minggu terakhirmu. Rentang 0.80–1.30 adalah zona paling stabil.</span>
+      </span>
+    </div>
     @if ($acwrReady)
       @php
         $acwrPct = min(100, max(0, (($rec->acwr - 0.4) / 1.8) * 100));
@@ -246,8 +314,14 @@
       <p>Butuh minimal 21 hari riwayat (saat ini {{ $rec->fuzzy_trace_json['inputs']['data_age_days'] ?? 0 }} hari)</p>
     @endif
   </article>
-  <article class="card metric reveal" style="animation-delay:.2s">
-    <h3 class="card-title">Tingkat Kelelahan</h3>
+  <article class="card card-interactive metric reveal" style="animation-delay:.2s">
+    <div class="metric-head">
+      <h3 class="card-title">Tingkat Kelelahan</h3>
+      <span class="info-tip">
+        <button type="button" class="info-tip-btn" aria-expanded="false" aria-controls="tip-fat" aria-label="Penjelasan Tingkat Kelelahan">?</button>
+        <span class="info-tip-pop" id="tip-fat" role="tooltip" hidden>Dihitung dari rata-rata berat sesi pada hari latihan terakhirmu dan kualitas tidur, lalu otomatis turun setiap hari istirahat.</span>
+      </span>
+    </div>
     <div class="metric-value">
       <b class="mono">{{ number_format($rec->fatigue_index, 1) }}</b>
       <small class="mono">/ 10</small>
@@ -344,9 +418,15 @@
       </thead>
       <tbody>
         @forelse ($sessions as $s)
+          @php $sm = $sportMeta[$s->sport_type] ?? $sportMeta['Lainnya']; @endphp
           <tr>
             <td class="mono">{{ $s->workout_date->locale('id')->translatedFormat('j M Y') }}</td>
-            <td><span class="sport"><i aria-hidden="true"></i>{{ $s->sport_type }}</span></td>
+            <td>
+              <span class="sport-badge {{ $sm['cls'] }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $sm['icon'] !!}</svg>
+                {{ $s->sport_type }}
+              </span>
+            </td>
             <td class="num mono">{{ $s->duration_min }} mnt</td>
             <td class="num mono">{{ $s->rpe }}/10</td>
             <td class="num mono">{{ $s->sleep_quality }}/10</td>
@@ -379,9 +459,13 @@
 
   <div class="history-cards" aria-label="Riwayat latihan versi ponsel">
     @forelse ($sessions as $s)
+      @php $sm = $sportMeta[$s->sport_type] ?? $sportMeta['Lainnya']; @endphp
       <article class="history-card">
         <div class="history-card-top">
-          <span class="sport"><i aria-hidden="true"></i>{{ $s->sport_type }}</span>
+          <span class="sport-badge {{ $sm['cls'] }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $sm['icon'] !!}</svg>
+            {{ $s->sport_type }}
+          </span>
           <span class="muted mono" style="font-size:12px">{{ $s->workout_date->locale('id')->translatedFormat('j M Y') }}</span>
         </div>
         <div class="history-card-stats">
@@ -582,6 +666,36 @@
       const inside = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
       if (!inside) delDialog.close();
     });
+  })();
+
+  (() => {
+    const ring = document.getElementById('readinessRing');
+    const scoreNum = document.getElementById('readinessScoreNum');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (ring) {
+      const targetOffset = ring.dataset.targetOffset;
+      if (reduced) {
+        ring.style.transition = 'none';
+        ring.style.strokeDashoffset = targetOffset;
+      } else {
+        requestAnimationFrame(() => {
+          ring.style.strokeDashoffset = targetOffset;
+        });
+      }
+    }
+    if (scoreNum && !reduced) {
+      const target = parseFloat(scoreNum.dataset.target || '0');
+      const start = performance.now();
+      const duration = 650;
+      const tick = (now) => {
+        const p = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        scoreNum.textContent = (target * eased).toFixed(1);
+        if (p < 1) requestAnimationFrame(tick);
+        else scoreNum.textContent = target.toFixed(1);
+      };
+      requestAnimationFrame(tick);
+    }
   })();
 </script>
 @endpush

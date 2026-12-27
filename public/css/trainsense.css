@@ -105,6 +105,7 @@ header.top p { color: var(--muted); text-wrap: pretty; }
 .btn-danger { background: var(--card); color: var(--danger); border-color: #F0CFCF; }
 .btn-danger:hover { background: #FDF5F5; }
 .btn-danger-solid { background: var(--danger); color: var(--card); border-color: var(--danger); }
+.btn:active, .btn-primary:active { transform: scale(0.98); }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 /* Cards & Typography */
@@ -112,6 +113,12 @@ header.top p { color: var(--muted); text-wrap: pretty; }
   background: var(--card); border: 1px solid var(--border);
   border-radius: var(--radius); box-shadow: var(--shadow);
   padding: 24px; min-width: 0;
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+  border-color: #CBD5E1;
 }
 .card-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .eyebrow { font-size: 12px; font-weight: 600; color: var(--primary); text-transform: uppercase; letter-spacing: 0.08em; }
@@ -185,6 +192,54 @@ td { border-bottom: 1px solid var(--border); }
 td.num, th.num { text-align: right; }
 .sport { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
 .sport i { width: 8px; height: 8px; border-radius: 2px; background: var(--primary); }
+
+/* Sport Pill Badges */
+.sport-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 99px; font-weight: 600; font-size: 12.5px;
+  background: #F1F5F9; color: #334155;
+}
+.sport-badge svg { width: 14px; height: 14px; flex-shrink: 0; }
+.sport-lari { background: #EEF2FA; color: #1E3A8A; }
+.sport-gym { background: #F3E8FF; color: #6B21A8; }
+.sport-sepeda { background: #E6F4F1; color: #0F766E; }
+.sport-renang { background: #E0F2FE; color: #0369A1; }
+.sport-futsal { background: #FEF3E2; color: #B45309; }
+.sport-lainnya { background: #F1F5F9; color: #334155; }
+
+/* Circular Readiness Ring */
+.ring-wrap { position: relative; width: 136px; height: 136px; display: grid; place-items: center; flex-shrink: 0; }
+.ring-svg { width: 136px; height: 136px; transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: #E2E8F0; stroke-width: 10; }
+.ring-fg {
+  fill: none; stroke-width: 10; stroke-linecap: round;
+  transition: stroke-dashoffset 0.9s cubic-bezier(.22, 1, .36, 1), stroke .3s ease;
+}
+.ring-center {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+}
+.ring-center b { font-size: 34px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
+.ring-center span { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+/* Interactive Info Tooltip */
+.info-tip { position: relative; display: inline-flex; align-items: center; }
+.info-tip-btn {
+  width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border);
+  background: #F8FAFC; color: var(--muted); font-size: 11px; font-weight: 700;
+  cursor: pointer; display: inline-grid; place-items: center; transition: all .15s;
+}
+.info-tip-btn:hover, .info-tip-btn[aria-expanded="true"] {
+  border-color: var(--primary); color: var(--primary); background: #EEF2FA;
+}
+.info-tip-pop {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 35;
+  width: 240px; padding: 12px 14px; border-radius: 10px;
+  background: var(--text); color: #F8FAFC; font-size: 12.5px; line-height: 1.5;
+  font-weight: 400; text-transform: none; letter-spacing: 0;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+}
+.info-tip-pop[hidden] { display: none; }
 
 /* Shared ACWR Meter (0.40 - 2.20 scale: 0.80=22.2%, 1.30=50%, 1.50=61.1%) */
 .acwr-meter-wrap { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
