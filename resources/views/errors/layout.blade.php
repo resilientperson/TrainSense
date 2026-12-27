@@ -3,7 +3,11 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>@yield('code') · @yield('title') · TrainSense</title>
+<meta name="theme-color" content="#1E3A8A" />
+<title>@yield('code') · @yield('title') — TrainSense</title>
+<link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}" />
+<link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any" />
+<link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -51,9 +55,7 @@
 </head>
 <body>
 <main class="err-card">
-  <span class="logo-mark" aria-hidden="true">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
-  </span>
+  <x-brand-logo :size="42" :withText="false" />
   <div class="code">@yield('code')</div>
   <h1>@yield('title')</h1>
   <p>@yield('message')</p>

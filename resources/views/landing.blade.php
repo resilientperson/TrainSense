@@ -1,4 +1,4 @@
-<x-layouts.guest title="Asisten Pelatih Pribadi Berbasis AI">
+<x-layouts.guest title="TrainSense — Asisten Pelatih AI">
 @push('styles')
 <style>
   .hero-land { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 32px; align-items: center; padding: 20px 0 40px; }

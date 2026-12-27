@@ -1,6 +1,9 @@
 @props(['title' => 'TrainSense'])
 @php
     $user = auth()->user();
+    $pageTitle = str_starts_with($title, 'TrainSense')
+        ? $title
+        : $title . ' — TrainSense';
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -8,7 +11,12 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="csrf-token" content="{{ csrf_token() }}" />
-<title>{{ $title }} · TrainSense</title>
+<meta name="theme-color" content="#1E3A8A" />
+<meta name="description" content="TrainSense — Asisten Pelatih Pribadi berbasis AI untuk pelacakan latihan multi-olahraga, pemantauan risiko cedera (ACWR), dan rekomendasi beban adaptif." />
+<title>{{ $pageTitle }}</title>
+<link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}" />
+<link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any" />
+<link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -19,10 +27,7 @@
 <div class="app">
   <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
     <a class="logo" href="{{ route('dashboard') }}">
-      <span class="logo-mark" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
-      </span>
-      TrainSense
+      <x-brand-logo :size="32" />
     </a>
     <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="sidebar-nav" aria-label="Buka menu">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
