@@ -314,9 +314,21 @@ td.num, th.num { text-align: right; }
   }
   .menu-toggle svg { width: 18px; height: 18px; }
   .nav, .sidebar-foot { display: none; }
-  .sidebar.open { flex-wrap: wrap; }
-  .sidebar.open .nav { display: flex; width: 100%; order: 3; }
-  .sidebar.open .sidebar-foot { display: flex; width: 100%; order: 4; }
+  .sidebar.open { flex-wrap: wrap; align-items: center; }
+  .sidebar.open .nav {
+    display: flex;
+    flex: 0 0 100%;
+    width: 100%;
+    order: 3;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .sidebar.open .sidebar-foot {
+    display: flex;
+    flex: 0 0 100%;
+    width: 100%;
+    order: 4;
+  }
   main { padding: 20px 16px; }
 }
 @media (max-width: 640px) {
