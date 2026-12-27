@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FuzzySimulationController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\OnboardingController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\WorkoutController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,7 +38,10 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::post('/catat-latihan', [WorkoutController::class, 'store'])->name('workouts.store');
     Route::delete('/latihan/{workout}', [WorkoutController::class, 'destroy'])->name('workouts.destroy');
 
-    // Placeholder sementara sebelum Fase 5 agar sidebar app.blade.php valid
-    Route::get('/simulasi-fuzzy', fn () => redirect()->route('dashboard'))->name('fuzzy.index');
-    Route::get('/profil', fn () => redirect()->route('dashboard'))->name('profile.edit');
+    Route::get('/simulasi-fuzzy', [FuzzySimulationController::class, 'index'])->name('fuzzy.index');
+
+    Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
+    Route::get('/profil/ekspor-csv', [ProfileController::class, 'exportCsv'])->name('profile.export');
+    Route::delete('/profil/reset-data', [ProfileController::class, 'resetData'])->name('profile.reset');
 });
