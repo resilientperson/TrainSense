@@ -22,14 +22,16 @@ class WorkoutController extends Controller
         $start28d = $today->copy()->subDays(27);
 
         $weekSessions = $user->workoutLogs()
-            ->whereBetween('workout_date', [$start7d->toDateString(), $today->toDateString()])
+            ->whereDate('workout_date', '>=', $start7d->toDateString())
+            ->whereDate('workout_date', '<=', $today->toDateString())
             ->orderByDesc('workout_date')
             ->orderByDesc('id')
             ->get();
 
         $base7d = (int) $weekSessions->sum('session_load');
         $total28d = (int) $user->workoutLogs()
-            ->whereBetween('workout_date', [$start28d->toDateString(), $today->toDateString()])
+            ->whereDate('workout_date', '>=', $start28d->toDateString())
+            ->whereDate('workout_date', '<=', $today->toDateString())
             ->sum('session_load');
 
         [$lo, $hi] = $fuzzy->getLevelRange($user->level ?? 'Menengah');

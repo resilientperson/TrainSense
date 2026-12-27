@@ -23,7 +23,8 @@ class DashboardController extends Controller
 
         $start7d = $today->copy()->subDays(6);
         $logs7d = $user->workoutLogs()
-            ->whereBetween('workout_date', [$start7d->toDateString(), $today->toDateString()])
+            ->whereDate('workout_date', '>=', $start7d->toDateString())
+            ->whereDate('workout_date', '<=', $today->toDateString())
             ->get()
             ->groupBy(fn ($log) => $log->workout_date->toDateString());
 

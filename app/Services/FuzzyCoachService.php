@@ -194,7 +194,8 @@ class FuzzyCoachService
 
         $logs28d = WorkoutLog::query()
             ->where('user_id', $user->id)
-            ->whereBetween('workout_date', [$start28d->toDateString(), $date->toDateString()])
+            ->whereDate('workout_date', '>=', $start28d->toDateString())
+            ->whereDate('workout_date', '<=', $date->toDateString())
             ->orderByDesc('workout_date')
             ->orderByDesc('id')
             ->get();
@@ -253,22 +254,32 @@ class FuzzyCoachService
             ]
         );
 
-        return CoachingRecommendation::updateOrCreate(
-            [
-                'user_id' => $user->id,
-                'rec_date' => $date->toDateString(),
-            ],
-            [
-                'acute_load_7d' => $acuteLoad7d,
-                'chronic_load_28d' => $chronicLoad28d,
-                'acwr' => $acwr,
-                'fatigue_index' => $fatigueIndex,
-                'readiness_score' => $result['readiness_score'],
-                'zone' => $result['zone'],
-                'prescription_text' => $result['prescription_text'],
-                'fuzzy_trace_json' => $result,
-            ]
-        );
+        $payload = [
+            'acute_load_7d' => $acuteLoad7d,
+            'chronic_load_28d' => $chronicLoad28d,
+            'acwr' => $acwr,
+            'fatigue_index' => $fatigueIndex,
+            'readiness_score' => $result['readiness_score'],
+            'zone' => $result['zone'],
+            'prescription_text' => $result['prescription_text'],
+            'fuzzy_trace_json' => $result,
+        ];
+
+        $existing = CoachingRecommendation::query()
+            ->where('user_id', $user->id)
+            ->whereDate('rec_date', $date->toDateString())
+            ->first();
+
+        if ($existing) {
+            $existing->update($payload);
+
+            return $existing->fresh();
+        }
+
+        return CoachingRecommendation::create(array_merge([
+            'user_id' => $user->id,
+            'rec_date' => $date->toDateString(),
+        ], $payload));
     }
 
     private function down(float $x, float $a, float $b): float
