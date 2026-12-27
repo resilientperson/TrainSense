@@ -2,31 +2,107 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable([
+    'name',
+    'email',
+    'password',
+    'level',
+    'dob',
+    'sex',
+    'weight_kg',
+    'height_cm',
+    'rhr',
+    'sports_json',
+    'weekly_target',
+    'goal',
+    'preferences_json',
+    'onboarding_completed',
+])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    public const DEFAULT_PREFERENCES = [
+        'remind' => true,
+        'remind_time' => '20:00',
+        'acwr_alert' => true,
+        'weekly_summary' => false,
+        'sleep_factor' => true,
+    ];
+
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'dob' => 'date',
+            'weight_kg' => 'float',
+            'height_cm' => 'integer',
+            'rhr' => 'integer',
+            'sports_json' => 'array',
+            'weekly_target' => 'integer',
+            'preferences_json' => 'array',
+            'onboarding_completed' => 'boolean',
         ];
+    }
+
+    public function workoutLogs(): HasMany
+    {
+        return $this->hasMany(WorkoutLog::class);
+    }
+
+    public function coachingRecommendations(): HasMany
+    {
+        return $this->hasMany(CoachingRecommendation::class);
+    }
+
+    public function latestRecommendation(): HasOne
+    {
+        return $this->hasOne(CoachingRecommendation::class)->latestOfMany('rec_date');
+    }
+
+    public function getInitialsAttribute(): string
+    {
+        $parts = preg_split('/\s+/', trim($this->name ?? '')) ?: [];
+        $initials = '';
+        foreach (array_slice($parts, 0, 2) as $part) {
+            if ($part !== '') {
+                $initials .= mb_strtoupper(mb_substr($part, 0, 1));
+            }
+        }
+
+        return $initials !== '' ? $initials : '?';
+    }
+
+    public function getAgeAttribute(): ?int
+    {
+        return $this->dob?->age;
+    }
+
+    public function getBmiAttribute(): ?float
+    {
+        if (! $this->weight_kg || ! $this->height_cm || $this->height_cm <= 0) {
+            return null;
+        }
+
+        $heightM = $this->height_cm / 100;
+
+        return round($this->weight_kg / ($heightM * $heightM), 1);
+    }
+
+    public function getPreferencesAttribute(): array
+    {
+        return array_merge(self::DEFAULT_PREFERENCES, $this->preferences_json ?? []);
     }
 }
