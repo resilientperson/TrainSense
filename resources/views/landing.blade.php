@@ -48,16 +48,8 @@
             <a class="btn btn-primary" href="{{ route('onboarding.show') }}">Lanjutkan Pengaturan Awal</a>
           @endif
         @else
-          @if (config('app.demo_login_enabled'))
-            <form method="POST" action="{{ route('login.demo') }}">
-              @csrf
-              <button type="submit" class="btn btn-primary">Coba Akun Demo (Raka Pratama)</button>
-            </form>
-            <a class="btn btn-ghost" href="{{ route('register') }}">Buat Akun Baru</a>
-          @else
-            <a class="btn btn-primary" href="{{ route('register') }}">Buat Akun Baru</a>
-            <a class="btn btn-ghost" href="{{ route('login') }}">Masuk</a>
-          @endif
+          <a class="btn btn-primary" href="{{ route('register') }}">Buat Akun Baru</a>
+          <a class="btn btn-ghost" href="{{ route('login') }}">Masuk</a>
         @endauth
       </div>
     </div>

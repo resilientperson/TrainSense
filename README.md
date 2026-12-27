@@ -55,9 +55,9 @@
 
 ---
 
-## Akun Demo
+## Akun Percobaan (Seeder)
 
-Tersedia tombol masuk cepat **Akun Demo** di halaman awal dan login (aktif saat `DEMO_LOGIN_ENABLED=true` di `.env`), atau masuk manual dengan:
+Masuk secara manual melalui halaman `/login` dengan kredensial hasil seeder berikut:
 
 - **Email**: `raka.pratama@mail.com`
 - **Kata Sandi**: `password`
