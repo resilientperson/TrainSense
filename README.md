@@ -1,3 +1,12 @@
+---
+title: TrainSense
+emoji: ⚡
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+---
+
 # TrainSense
 
 **TrainSense** adalah aplikasi web **Asisten Pelatih Pribadi berbasis AI** (Single-User) untuk membantu memantau beban latihan multi-olahraga (*Lari, Gym, Sepeda, Renang, Futsal, Lainnya*), memantau rasio lonjakan beban (ACWR), dan memberikan rekomendasi latihan adaptif menggunakan **Fuzzy Logic Metode Tsukamoto** (100% Pure PHP, tanpa server Python).
