@@ -23,6 +23,7 @@
 @stack('styles')
 </head>
 <body>
+<x-page-loader />
 <header class="guest-nav">
   <div class="guest-nav-inner">
     <a class="logo" href="{{ route('landing') }}">

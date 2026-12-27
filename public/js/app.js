@@ -54,4 +54,67 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeAllTips();
   });
+
+  // Page Loading Animation (Top Progress Bar + Branded Transition)
+  const loader = document.getElementById('pageLoader');
+  const progress = document.getElementById('topProgress');
+  let loaderFailsafe = null;
+
+  const hidePageLoader = () => {
+    clearTimeout(loaderFailsafe);
+    if (progress) {
+      progress.classList.remove('is-loading');
+      progress.classList.add('is-done');
+      setTimeout(() => progress.classList.remove('is-done'), 320);
+    }
+    if (loader) {
+      loader.classList.add('is-hidden');
+      loader.classList.remove('is-active');
+    }
+  };
+
+  const showPageLoader = () => {
+    if (progress) {
+      progress.classList.remove('is-done');
+      progress.classList.add('is-loading');
+    }
+    if (loader) {
+      loader.classList.remove('is-hidden');
+      loader.classList.add('is-active');
+    }
+    clearTimeout(loaderFailsafe);
+    loaderFailsafe = setTimeout(hidePageLoader, 3500);
+  };
+
+  // Dismiss initial entry overlay quickly once DOM is painted
+  requestAnimationFrame(() => {
+    setTimeout(hidePageLoader, 160);
+  });
+  window.addEventListener('pageshow', hidePageLoader);
+
+  // Trigger on internal link clicks
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('a[href]');
+    if (!link) return;
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    const href = link.getAttribute('href');
+    if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:')) return;
+    if (link.hasAttribute('download') || link.target === '_blank' || href.includes('/export')) return;
+    try {
+      const targetUrl = new URL(link.href, window.location.href);
+      if (targetUrl.origin !== window.location.origin) return;
+      if (targetUrl.href === window.location.href) return;
+    } catch (_) {
+      return;
+    }
+    showPageLoader();
+  });
+
+  // Trigger on standard form submissions
+  document.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement) || e.defaultPrevented) return;
+    if (form.target === '_blank' || form.dataset.noLoader === 'true') return;
+    showPageLoader();
+  });
 })();

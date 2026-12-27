@@ -24,6 +24,7 @@
 @stack('styles')
 </head>
 <body>
+<x-page-loader />
 <div class="app">
   <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
     <a class="logo" href="{{ route('dashboard') }}">
