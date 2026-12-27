@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Catat Latihan · TrainSense</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #F1F5F9;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --primary: #1E3A8A;
+    --text: #0F172A;
+    --muted: #64748B;
+    --safe: #0F766E;
+    --warn: #B45309;
+    --danger: #991B1B;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--bg); }
+  body { font-family: "IBM Plex Sans", system-ui, sans-serif; color: var(--text); background: var(--bg); font-size: 14px; line-height: 1.5; }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .app { display: flex; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar { width: 250px; flex-shrink: 0; background: var(--card); border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 32px; padding: 24px 16px; position: sticky; top: 0; height: 100vh; }
+  .logo { display: flex; align-items: center; gap: 10px; padding: 0 8px; font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
+  .logo-mark { width: 32px; height: 32px; border-radius: 8px; background: var(--primary); display: grid; place-items: center; color: var(--card); }
+  .nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .nav a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; color: var(--muted); text-decoration: none; font-weight: 500; }
+  .nav a:hover { background: var(--bg); color: var(--text); }
+  .nav a[aria-current="page"] { background: #EEF2FA; color: var(--primary); font-weight: 600; }
+  .nav svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .user-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; display: flex; align-items: center; gap: 12px; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: #EEF2FA; color: var(--primary); display: grid; place-items: center; font-weight: 600; font-size: 13px; }
+  .user-card strong { display: block; font-size: 13px; }
+  .user-card span { font-size: 12px; color: var(--muted); }
+  .menu-toggle { display: none; }
+
+  /* Main */
+  main { flex: 1; min-width: 0; padding: 32px; display: flex; flex-direction: column; gap: 24px; max-width: 1280px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  header.top h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+  header.top p { color: var(--muted); }
+  .crumb { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .crumb a { color: var(--muted); text-decoration: none; }
+  .crumb a:hover { color: var(--primary); }
+
+  .btn { font: inherit; font-weight: 600; padding: 10px 18px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+  .btn-primary { background: var(--primary); color: var(--card); }
+  .btn-primary:hover { background: #172E6E; }
+  .btn-ghost { background: var(--card); color: var(--text); border-color: var(--border); }
+  .btn-ghost:hover { background: var(--bg); }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+  .card-head h2, .card-head h3 { font-size: 16px; font-weight: 600; }
+
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; padding: 4px 10px; border-radius: 99px; width: fit-content; }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .badge-safe { color: var(--safe); background: #E6F4F1; }
+  .badge-warn { color: var(--warn); background: #FEF3E2; }
+  .badge-danger { color: var(--danger); background: #FBEAEA; }
+
+  /* Layout */
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+
+  /* Form */
+  form { display: flex; flex-direction: column; gap: 0; }
+  fieldset { border: none; display: flex; flex-direction: column; gap: 12px; padding: 24px 0; border-bottom: 1px solid var(--border); min-width: 0; }
+  fieldset:first-of-type { padding-top: 0; }
+  fieldset:last-of-type { border-bottom: none; padding-bottom: 0; }
+  legend, .field-label { font-weight: 600; font-size: 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; }
+  legend { float: left; margin-bottom: 12px; }
+  legend + * { clear: both; }
+  .hint { font-size: 13px; color: var(--muted); font-weight: 400; }
+
+  .sports { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .chip input, .rpe-cell input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip span { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 8px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; font-weight: 500; color: var(--muted); text-align: center; transition: border-color .15s, background .15s, color .15s; }
+  .chip svg { width: 22px; height: 22px; }
+  .chip span:hover { border-color: #C7D2E6; color: var(--text); }
+  .chip input:checked + span { border-color: var(--primary); background: #EEF2FA; color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+  .chip input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .input { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; width: 100%; min-height: 42px; }
+  .input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px #DCE4F3; }
+  .input[aria-invalid="true"] { border-color: var(--danger); }
+  .stepper { display: flex; align-items: stretch; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .stepper:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px #DCE4F3; }
+  .stepper button { width: 42px; border: none; background: #F8FAFC; color: var(--text); font: inherit; font-size: 18px; cursor: pointer; }
+  .stepper button:hover { background: var(--bg); }
+  .stepper input { border: none; flex: 1; min-width: 0; text-align: center; font-size: 16px; font-weight: 600; padding: 10px 4px; background: var(--card); color: var(--text); }
+  .stepper input:focus { outline: none; }
+  .stepper .unit { display: grid; place-items: center; padding: 0 10px 0 0; color: var(--muted); font-size: 13px; background: var(--card); }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; }
+  .presets button { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--card); color: var(--muted); cursor: pointer; }
+  .presets button:hover { color: var(--primary); border-color: #C7D2E6; }
+  .error { color: var(--danger); font-size: 12px; min-height: 18px; }
+
+  /* RPE scale — signature element */
+  .rpe-scale { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+  .rpe-cell span { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; cursor: pointer; padding-top: 4px; }
+  .rpe-cell i { display: block; width: 100%; border-radius: 4px; background: var(--border); transition: background .15s, transform .15s; }
+  .rpe-cell b { font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .rpe-cell span:hover i { transform: translateY(-2px); }
+  .rpe-cell.on i { background: var(--tone); }
+  .rpe-cell input:checked + span b { color: var(--text); font-weight: 600; }
+  .rpe-cell input:checked + span i { box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--tone); }
+  .rpe-cell input:focus-visible + span i { outline: 2px solid var(--primary); outline-offset: 3px; }
+  .rpe-ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .rpe-readout { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; background: #F8FAFC; border: 1px solid var(--border); }
+  .rpe-readout .mono { font-size: 20px; font-weight: 600; }
+  .rpe-readout p { font-size: 13px; color: var(--muted); }
+  .rpe-readout strong { color: var(--text); display: block; font-size: 14px; }
+
+  .range-wrap { display: flex; align-items: center; gap: 14px; }
+  input[type="range"] { flex: 1; accent-color: var(--primary); height: 24px; }
+  .range-val { min-width: 56px; text-align: right; font-weight: 600; font-size: 16px; }
+  textarea.input { resize: vertical; min-height: 84px; line-height: 1.5; }
+
+  .form-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 24px; margin-top: 24px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+
+  /* Preview */
+  .preview { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 20px; }
+  .load-big { display: flex; align-items: baseline; gap: 6px; }
+  .load-big b { font-size: 48px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; }
+  .load-big span { font-size: 16px; color: var(--muted); }
+  .formula { font-size: 13px; color: var(--muted); }
+  .stat-list { list-style: none; display: flex; flex-direction: column; border-top: 1px solid var(--border); }
+  .stat-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .stat-list li:last-child { border-bottom: none; padding-bottom: 0; }
+  .stat-list .label { font-size: 13px; color: var(--muted); }
+  .stat-list .value { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .delta { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .acwr-track { position: relative; height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--border) 0 26.7%, #CDE7E2 26.7% 43.3%, #F6DEBB 43.3% 50%, #EFC9C9 50% 100%); }
+  .acwr-track i { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: var(--card); border: 3px solid var(--text); transform: translate(-50%, -50%); transition: left .3s ease; }
+  .acwr-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .note { font-size: 13px; line-height: 1.6; padding: 14px; border-radius: 10px; background: #F8FAFC; border: 1px solid var(--border); text-wrap: pretty; }
+  .note.warn { background: #FFFBF3; border-color: #F3DDB8; }
+  .note.danger { background: #FDF5F5; border-color: #F0CFCF; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; margin: 0 -24px -24px; }
+  table { width: 100%; border-collapse: collapse; min-width: 640px; }
+  th, td { text-align: left; padding: 12px 24px; white-space: nowrap; }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; background: #F8FAFC; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  td { border-bottom: 1px solid var(--border); }
+  tbody tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; }
+  .sport { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+  .sport i { width: 8px; height: 8px; border-radius: 2px; background: var(--primary); }
+  tr.new td { animation: flash 1.6s ease; }
+  @keyframes flash { from { background: #EEF2FA; } to { background: transparent; } }
+  .tag-new { font-size: 11px; font-weight: 600; color: var(--primary); background: #EEF2FA; padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 16px); opacity: 0; pointer-events: none; background: var(--text); color: var(--card); padding: 12px 18px; border-radius: 10px; font-weight: 500; display: flex; gap: 10px; align-items: center; transition: opacity .25s, transform .25s; z-index: 50; max-width: calc(100% - 32px); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast svg { width: 18px; height: 18px; color: #7DD3C7; flex-shrink: 0; }
+
+  .reveal { animation: rise 0.5s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .reveal, tr.new td { animation: none; } .acwr-track i { transition: none; } }
+
+  @media (max-width: 1080px) {
+    .split { grid-template-columns: 1fr; }
+    .preview { position: static; }
+  }
+  @media (max-width: 900px) {
+    .app { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: sticky; top: 0; z-index: 10; flex-direction: row; align-items: center; justify-content: space-between; padding: 12px 16px; border-right: none; border-bottom: 1px solid var(--border); gap: 12px; }
+    .menu-toggle { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); cursor: pointer; }
+    .menu-toggle svg { width: 18px; height: 18px; }
+    .nav, .user-card { display: none; }
+    .sidebar.open { flex-wrap: wrap; }
+    .sidebar.open .nav { display: flex; width: 100%; order: 3; }
+    .sidebar.open .user-card { display: flex; width: 100%; order: 4; }
+    main { padding: 20px 16px; }
+  }
+  @media (max-width: 600px) {
+    .sports { grid-template-columns: repeat(3, 1fr); }
+    .row-2 { grid-template-columns: 1fr; }
+    .card { padding: 20px; }
+    .table-wrap { margin: 0 -20px -20px; }
+    th, td { padding: 12px 20px; }
+    .form-actions .btn { flex: 1; }
+    header.top .btn { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
+    <div class="logo">
+      <span class="logo-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+      </span>
+      TrainSense
+    </div>
+    <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="sidebar-nav" aria-label="Buka menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="nav" id="sidebar-nav">
+      <a href="index.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        Dashboard AI
+      </a>
+      <a href="catat-latihan.html" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        Catat Latihan
+      </a>
+      <a href="simulasi-fuzzy.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 16l4-6 4 3 5-8"/></svg>
+        Rincian Fuzzy &amp; Simulasi
+      </a>
+      <a href="profil.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+        Pengaturan Profil
+      </a>
+    </nav>
+    <div class="user-card">
+      <span class="avatar" aria-hidden="true">RP</span>
+      <div>
+        <strong>Raka Pratama</strong>
+        <span>Level: Menengah</span>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="top reveal">
+      <div>
+        <div class="crumb"><a href="index.html">Dashboard AI</a><span aria-hidden="true">/</span><span>Catat Latihan</span></div>
+        <h1>Catat Latihan</h1>
+        <p>Masukkan sesi latihanmu, AI akan menghitung ulang kesiapan tubuh untuk besok.</p>
+      </div>
+      <a class="btn btn-ghost" href="index.html">Kembali ke Dashboard</a>
+    </header>
+
+    <div class="split">
+      <section class="card reveal" style="animation-delay:.05s" aria-labelledby="form-title">
+        <div class="card-head">
+          <h2 id="form-title">Detail Sesi</h2>
+          <span class="hint">Semua kolom wajib kecuali catatan</span>
+        </div>
+
+        <form id="logForm" novalidate>
+          <fieldset>
+            <legend>Jenis Olahraga</legend>
+            <div class="sports" id="sports"></div>
+          </fieldset>
+
+          <fieldset>
+            <legend class="sr-only">Waktu dan durasi</legend>
+            <div class="row-2">
+              <div class="field">
+                <label class="field-label" for="date">Tanggal</label>
+                <input class="input mono" type="date" id="date" name="date" value="2026-12-27" max="2026-12-27" required />
+                <span class="error" id="dateErr" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label class="field-label" for="duration">Durasi <span class="hint">5–300 menit</span></label>
+                <div class="stepper">
+                  <button type="button" data-step="-5" aria-label="Kurangi 5 menit">−</button>
+                  <input class="mono" type="number" id="duration" name="duration" value="45" min="5" max="300" step="5" inputmode="numeric" required aria-describedby="durErr" />
+                  <span class="unit">mnt</span>
+                  <button type="button" data-step="5" aria-label="Tambah 5 menit">+</button>
+                </div>
+                <div class="presets" aria-label="Pilihan cepat durasi">
+                  <button type="button" data-preset="30">30 mnt</button>
+                  <button type="button" data-preset="45">45 mnt</button>
+                  <button type="button" data-preset="60">60 mnt</button>
+                  <button type="button" data-preset="90">90 mnt</button>
+                </div>
+                <span class="error" id="durErr" aria-live="polite"></span>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Tingkat Usaha (RPE) <span class="hint">Seberapa berat sesi ini terasa?</span></legend>
+            <div class="rpe-scale" id="rpeScale"></div>
+            <div class="rpe-ends"><span>Sangat ringan</span><span>Maksimal</span></div>
+            <div class="rpe-readout" aria-live="polite">
+              <span class="mono" id="rpeNum">7</span>
+              <p><strong id="rpeName">Sangat berat</strong><span id="rpeDesc">Napas berat, sulit bicara lebih dari beberapa kata.</span></p>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend class="sr-only">Pemulihan</legend>
+            <div class="field">
+              <label class="field-label" for="sleep">Kualitas Tidur Semalam <span class="hint" id="sleepHint">Cukup nyenyak</span></label>
+              <div class="range-wrap">
+                <input type="range" id="sleep" name="sleep" min="1" max="10" value="7" aria-describedby="sleepHint" />
+                <span class="range-val mono"><span id="sleepVal">7</span>/10</span>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="notes">Catatan <span class="hint"><span id="noteCount" class="mono">0</span>/200</span></label>
+              <textarea class="input" id="notes" name="notes" maxlength="200" placeholder="Contoh: interval 6×400 m, betis kanan agak kencang"></textarea>
+            </div>
+          </fieldset>
+
+          <div class="form-actions">
+            <button type="reset" class="btn btn-ghost">Reset</button>
+            <button type="submit" class="btn btn-primary">Simpan &amp; Hitung Ulang</button>
+          </div>
+        </form>
+      </section>
+
+      <aside class="card preview reveal" style="animation-delay:.1s" aria-labelledby="preview-title" aria-live="polite">
+        <div class="card-head" style="margin-bottom:0">
+          <h2 id="preview-title">Pratinjau Perhitungan</h2>
+          <span class="hint">Real-time</span>
+        </div>
+
+        <div>
+          <span class="card-title">Beban Sesi</span>
+          <div class="load-big mono" style="margin-top:8px"><b id="pvLoad">315</b><span>AU</span></div>
+          <p class="formula mono" id="pvFormula">45 mnt × RPE 7</p>
+        </div>
+
+        <ul class="stat-list">
+          <li>
+            <span class="label">Beban 7 hari</span>
+            <span class="value mono"><span id="pv7d">1.875</span><span class="delta" id="pv7dDelta">+315</span></span>
+          </li>
+          <li>
+            <span class="label">Estimasi ACWR</span>
+            <span class="value"><span class="mono" id="pvAcwr">1.54</span><span class="badge badge-danger" id="pvBadge">Bahaya</span></span>
+          </li>
+        </ul>
+
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div class="acwr-track" aria-hidden="true"><i id="pvMarker" style="left:50%"></i></div>
+          <div class="acwr-labels mono" aria-hidden="true"><span>0.40</span><span>0.80</span><span>1.30</span><span>1.50</span><span>2.20</span></div>
+        </div>
+
+        <p class="note" id="pvNote">—</p>
+      </aside>
+    </div>
+
+    <section class="card reveal" style="animation-delay:.15s" aria-labelledby="week-title">
+      <div class="card-head">
+        <h3 id="week-title">Sesi Tercatat Minggu Ini</h3>
+        <span class="hint mono" id="weekTotal">21–27 Des 2026 · 1.560 AU</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Tanggal</th>
+              <th scope="col">Olahraga</th>
+              <th scope="col" class="num">Durasi</th>
+              <th scope="col" class="num">RPE</th>
+              <th scope="col" class="num">Tidur</th>
+              <th scope="col" class="num">Beban (AU)</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>
+  <span id="toastText">Sesi tersimpan</span>
+</div>
+
+<script>
+  const ICONS = {
+    Lari: '<path d="M13 4a1.5 1.5 0 1 0 0-.01M7 21l3-6 3 2v4M10 15l1-5 4 2 3-1M8 10l3-1"/>',
+    Gym: '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',
+    Sepeda: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l2 7M9 6h3"/>',
+    Renang: '<path d="M3 17c2 0 2-1.5 4.5-1.5S9.5 17 12 17s2-1.5 4.5-1.5S18.5 17 21 17M7 13l4-5 4 3M16 7.5a1.5 1.5 0 1 0 0-.01"/>',
+    Futsal: '<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/>'
+  };
+  const sportsEl = document.getElementById('sports');
+  Object.keys(ICONS).forEach((name, i) => {
+    sportsEl.insertAdjacentHTML('beforeend',
+      `<label class="chip"><input type="radio" name="sport" value="${name}" ${i === 0 ? 'checked' : ''}/><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>${name}</span></label>`);
+  });
+
+  const RPE = [
+    ['Sangat ringan', 'Hampir tanpa usaha, seperti jalan santai.'],
+    ['Ringan', 'Bisa ngobrol dengan nyaman sepanjang sesi.'],
+    ['Sedang', 'Napas mulai terasa, masih bisa bicara lancar.'],
+    ['Agak berat', 'Berkeringat, bicara mulai terputus-putus.'],
+    ['Berat', 'Butuh fokus untuk mempertahankan tempo.'],
+    ['Berat+', 'Napas dalam, hanya bisa bicara kalimat pendek.'],
+    ['Sangat berat', 'Napas berat, sulit bicara lebih dari beberapa kata.'],
+    ['Sangat berat+', 'Hanya bisa bertahan dalam waktu singkat.'],
+    ['Hampir maksimal', 'Di ambang batas, tidak bisa bicara.'],
+    ['Maksimal', 'Usaha penuh, tidak mungkin lebih keras lagi.']
+  ];
+  const tone = n => n <= 3 ? '#0F766E' : n <= 6 ? '#1E3A8A' : n <= 8 ? '#B45309' : '#991B1B';
+  const scale = document.getElementById('rpeScale');
+  RPE.forEach(([name], i) => {
+    const n = i + 1;
+    scale.insertAdjacentHTML('beforeend',
+      `<label class="rpe-cell" style="--tone:${tone(n)}"><input type="radio" name="rpe" value="${n}" ${n === 7 ? 'checked' : ''} aria-label="RPE ${n}, ${name}"/><span><i style="height:${12 + n * 5}px"></i><b>${n}</b></span></label>`);
+  });
+
+  const SLEEP = ['Sangat buruk','Sangat buruk','Buruk','Buruk','Kurang','Cukup','Cukup nyenyak','Nyenyak','Sangat nyenyak','Sempurna'];
+  const fmt = n => n.toLocaleString('id-ID');
+  const BASE_7D = 1560;
+  const CHRONIC = 1560 / 1.28;
+
+  const form = document.getElementById('logForm');
+  const dur = document.getElementById('duration');
+  const sleep = document.getElementById('sleep');
+  const notes = document.getElementById('notes');
+  const $ = id => document.getElementById(id);
+
+  function values() {
+    return {
+      sport: form.sport.value,
+      date: $('date').value,
+      duration: parseInt(dur.value, 10),
+      rpe: parseInt(form.rpe.value, 10),
+      sleep: parseInt(sleep.value, 10)
+    };
+  }
+
+  function update() {
+    const v = values();
+    const validDur = Number.isInteger(v.duration) && v.duration >= 5 && v.duration <= 300;
+    dur.setAttribute('aria-invalid', String(!validDur));
+    $('durErr').textContent = validDur ? '' : 'Durasi harus 5–300 menit.';
+
+    document.querySelectorAll('.rpe-cell').forEach((c, i) => c.classList.toggle('on', i < v.rpe));
+    $('rpeNum').textContent = v.rpe;
+    $('rpeNum').style.color = tone(v.rpe);
+    $('rpeName').textContent = RPE[v.rpe - 1][0];
+    $('rpeDesc').textContent = RPE[v.rpe - 1][1];
+    $('sleepVal').textContent = v.sleep;
+    $('sleepHint').textContent = SLEEP[v.sleep - 1];
+
+    const d = validDur ? v.duration : 0;
+    const load = d * v.rpe;
+    const total = BASE_7D + load;
+    const acwr = total / CHRONIC;
+    $('pvLoad').textContent = fmt(load);
+    $('pvFormula').textContent = `${d} mnt × RPE ${v.rpe}`;
+    $('pv7d').textContent = fmt(total);
+    $('pv7dDelta').textContent = `+${fmt(load)}`;
+    $('pvAcwr').textContent = acwr.toFixed(2);
+    $('pvMarker').style.left = Math.min(100, Math.max(0, (acwr - 0.4) / 1.8 * 100)) + '%';
+
+    const badge = $('pvBadge'), note = $('pvNote');
+    if (acwr <= 1.3) {
+      badge.className = 'badge badge-safe'; badge.textContent = 'Aman';
+      note.className = 'note';
+      note.textContent = 'Lonjakan beban masih dalam zona aman. Pertahankan pola latihan dan jaga kualitas tidur.';
+    } else if (acwr <= 1.5) {
+      badge.className = 'badge badge-warn'; badge.textContent = 'Waspada';
+      note.className = 'note warn';
+      note.textContent = 'Beban mendekati batas. Kemungkinan besar AI akan menyarankan sesi Easy untuk besok.';
+    } else {
+      badge.className = 'badge badge-danger'; badge.textContent = 'Bahaya';
+      note.className = 'note danger';
+      note.textContent = 'Lonjakan beban di atas 1.50 meningkatkan risiko cedera. Pertimbangkan durasi atau RPE lebih rendah, atau jadwalkan istirahat besok.';
+    }
+    return validDur;
+  }
+
+  form.addEventListener('input', update);
+  form.addEventListener('change', update);
+  document.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => {
+    const cur = parseInt(dur.value, 10) || 0;
+    dur.value = Math.min(300, Math.max(5, cur + parseInt(b.dataset.step, 10)));
+    update();
+  }));
+  document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => { dur.value = b.dataset.preset; update(); }));
+  notes.addEventListener('input', () => { $('noteCount').textContent = notes.value.length; });
+  form.addEventListener('reset', () => setTimeout(() => { $('noteCount').textContent = 0; update(); }));
+
+  const sessions = [
+    { date: '2026-12-27', sport: 'Lari', duration: 45, rpe: 8, sleep: 6 },
+    { date: '2026-12-26', sport: 'Gym', duration: 60, rpe: 7, sleep: 7 },
+    { date: '2026-12-24', sport: 'Sepeda', duration: 50, rpe: 6, sleep: 8 },
+    { date: '2026-12-22', sport: 'Futsal', duration: 60, rpe: 8, sleep: 7 }
+  ];
+  const MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  const fmtDate = s => { const [y, m, d] = s.split('-').map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
+
+  function renderRows(highlight) {
+    const tbody = $('rows');
+    tbody.innerHTML = '';
+    sessions.forEach((s, i) => {
+      const tr = document.createElement('tr');
+      if (highlight && i === 0) tr.className = 'new';
+      tr.innerHTML = `
+        <td class="mono"></td>
+        <td><span class="sport"><i aria-hidden="true"></i><span></span></span>${highlight && i === 0 ? '<span class="tag-new">Baru</span>' : ''}</td>
+        <td class="num mono">${s.duration} mnt</td>
+        <td class="num mono">${s.rpe}/10</td>
+        <td class="num mono">${s.sleep}/10</td>
+        <td class="num mono"><strong>${fmt(s.duration * s.rpe)}</strong></td>`;
+      tr.cells[0].textContent = fmtDate(s.date);
+      tr.querySelector('.sport span').textContent = s.sport;
+      tbody.appendChild(tr);
+    });
+    const total = sessions.reduce((a, s) => a + s.duration * s.rpe, 0);
+    $('weekTotal').textContent = `21–27 Des 2026 · ${fmt(total)} AU`;
+  }
+
+  let toastTimer;
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    if (!update()) { dur.focus(); return; }
+    const v = values();
+    if (!v.date) { $('dateErr').textContent = 'Pilih tanggal sesi.'; return; }
+    $('dateErr').textContent = '';
+    sessions.unshift(v);
+    sessions.sort((a, b) => b.date.localeCompare(a.date));
+    const idx = sessions.indexOf(v);
+    sessions.splice(idx, 1); sessions.unshift(v);
+    renderRows(true);
+    $('toastText').textContent = `Sesi ${v.sport} ${v.duration} mnt tersimpan · ${fmt(v.duration * v.rpe)} AU`;
+    const t = $('toast'); t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+  });
+
+  const sidebar = $('sidebar'), toggle = $('menuToggle');
+  toggle.addEventListener('click', () => {
+    const open = sidebar.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+  });
+
+  renderRows(false);
+  update();
+</script>
+</body>
+</html>

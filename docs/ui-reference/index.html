@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dashboard Pelatih AI · TrainSense</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #F1F5F9;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --primary: #1E3A8A;
+    --text: #0F172A;
+    --muted: #64748B;
+    --safe: #0F766E;
+    --warn: #B45309;
+    --danger: #991B1B;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--bg); }
+  body {
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+
+  .app { display: flex; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 250px; flex-shrink: 0;
+    background: var(--card);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 32px;
+    padding: 24px 16px;
+    position: sticky; top: 0; height: 100vh;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; padding: 0 8px; font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
+  .logo-mark {
+    width: 32px; height: 32px; border-radius: 8px; background: var(--primary);
+    display: grid; place-items: center; color: var(--card);
+  }
+  .nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .nav a {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; border-radius: 8px;
+    color: var(--muted); text-decoration: none; font-weight: 500;
+  }
+  .nav a:hover { background: var(--bg); color: var(--text); }
+  .nav a[aria-current="page"] { background: #EEF2FA; color: var(--primary); font-weight: 600; }
+  .nav svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .user-card {
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px; display: flex; align-items: center; gap: 12px;
+  }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: #EEF2FA; color: var(--primary);
+    display: grid; place-items: center; font-weight: 600; font-size: 13px;
+  }
+  .user-card strong { display: block; font-size: 13px; }
+  .user-card span { font-size: 12px; color: var(--muted); }
+
+  /* Main */
+  main { flex: 1; min-width: 0; padding: 32px; display: flex; flex-direction: column; gap: 24px; max-width: 1280px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  header.top h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+  header.top p { color: var(--muted); }
+  .btn-primary {
+    background: var(--primary); color: var(--card); border: none; cursor: pointer;
+    font: inherit; font-weight: 600; padding: 10px 18px; border-radius: 8px;
+    text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .btn-primary:hover { background: #172E6E; }
+  .btn-primary:focus-visible, a:focus-visible, button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 24px;
+  }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+  /* Hero */
+  .hero { display: grid; grid-template-columns: auto 1fr; gap: 32px; align-items: stretch; }
+  .hero-score { display: flex; flex-direction: column; gap: 12px; padding-right: 32px; border-right: 1px solid var(--border); }
+  .score { display: flex; align-items: baseline; gap: 6px; }
+  .score b { font-size: 56px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
+  .score span { font-size: 18px; color: var(--muted); }
+  .meter { height: 6px; background: var(--bg); border-radius: 99px; overflow: hidden; width: 220px; }
+  .meter i { display: block; height: 100%; width: 48.9%; background: var(--warn); border-radius: 99px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+    padding: 4px 10px; border-radius: 99px; width: fit-content;
+  }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .badge-warn { color: var(--warn); background: #FEF3E2; }
+  .badge-safe { color: var(--safe); background: #E6F4F1; }
+  .hero-reco { display: flex; flex-direction: column; gap: 12px; justify-content: center; }
+  .hero-reco h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .reco-box {
+    background: #FFFBF3; border: 1px solid #F3DDB8; border-radius: 10px;
+    padding: 16px; display: flex; gap: 12px; align-items: flex-start;
+  }
+  .reco-box svg { width: 20px; height: 20px; color: var(--warn); flex-shrink: 0; margin-top: 2px; }
+  .reco-box p { font-size: 15px; line-height: 1.6; text-wrap: pretty; }
+  .reco-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+
+  /* Metrics */
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .metric { display: flex; flex-direction: column; gap: 10px; }
+  .metric-value { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .metric-value b { font-size: 32px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
+  .metric-value small { font-size: 14px; color: var(--muted); font-weight: 500; }
+  .metric p { font-size: 13px; color: var(--muted); }
+
+  /* Two column */
+  .split { display: grid; grid-template-columns: 65fr 35fr; gap: 16px; }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+  .card-head h3 { font-size: 16px; font-weight: 600; }
+  .chart { display: grid; grid-template-columns: 40px 1fr; gap: 8px; height: 240px; }
+  .y-axis { display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: var(--muted); text-align: right; padding-bottom: 24px; }
+  .plot { position: relative; display: flex; flex-direction: column; }
+  .grid-lines { position: absolute; inset: 0 0 24px 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
+  .grid-lines span { border-top: 1px dashed var(--border); }
+  .bars { position: relative; flex: 1; display: flex; align-items: flex-end; justify-content: space-around; gap: 8px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 6px; max-width: 56px; }
+  .bar-col .val { font-size: 11px; color: var(--text); font-weight: 500; }
+  .bar {
+    width: 100%; background: var(--primary); border-radius: 6px 6px 0 0;
+    transform-origin: bottom; animation: grow 0.6s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .bar.zero { background: var(--border); height: 3px !important; border-radius: 2px; }
+  .bar-col.today .bar { box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--primary); }
+  @keyframes grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  .x-axis { display: flex; justify-content: space-around; gap: 8px; height: 24px; align-items: flex-end; font-size: 12px; color: var(--muted); }
+  .x-axis span { flex: 1; text-align: center; max-width: 56px; }
+  .x-axis span.today { color: var(--primary); font-weight: 600; }
+
+  .checklist { list-style: none; display: flex; flex-direction: column; }
+  .checklist li { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
+  .checklist li:last-child { border-bottom: none; padding-bottom: 0; }
+  .checklist li:first-child { padding-top: 0; }
+  .check { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; }
+  .check svg { width: 13px; height: 13px; }
+  .check.safe { background: #E6F4F1; color: var(--safe); }
+  .check.warn { background: #FEF3E2; color: var(--warn); }
+  .check.info { background: #EEF2FA; color: var(--primary); }
+  .checklist div { display: flex; flex-direction: column; gap: 2px; }
+  .checklist .label { font-size: 13px; color: var(--muted); }
+  .checklist .value { font-weight: 600; }
+  .value.safe { color: var(--safe); } .value.warn { color: var(--warn); } .value.info { color: var(--primary); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; margin: 0 -24px; }
+  table { width: 100%; border-collapse: collapse; min-width: 640px; }
+  th, td { text-align: left; padding: 12px 24px; white-space: nowrap; }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; background: #F8FAFC; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  td { border-bottom: 1px solid var(--border); }
+  td.num, th.num { text-align: right; }
+  .sport { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+  .sport i { width: 8px; height: 8px; border-radius: 2px; background: var(--primary); }
+  .icon-btn {
+    width: 32px; height: 32px; border-radius: 8px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); cursor: pointer; display: inline-grid; place-items: center;
+  }
+  .icon-btn:hover { color: var(--danger); background: #FBEAEA; border-color: #F3CFCF; }
+  .icon-btn svg { width: 16px; height: 16px; }
+  .pagination { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 16px; flex-wrap: wrap; }
+  .pagination p { font-size: 13px; color: var(--muted); }
+  .pages { display: flex; gap: 6px; }
+  .pages button {
+    min-width: 32px; height: 32px; padding: 0 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    font: inherit; font-size: 13px; cursor: pointer;
+  }
+  .pages button[aria-current="page"] { background: var(--primary); border-color: var(--primary); color: var(--card); }
+  .pages button:disabled { color: var(--muted); cursor: not-allowed; opacity: 0.6; }
+
+  .menu-toggle { display: none; }
+
+  /* Entrance */
+  .reveal { animation: rise 0.5s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .reveal, .bar { animation: none; } }
+
+  /* Responsive */
+  @media (max-width: 1080px) {
+    .split { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 900px) {
+    .app { flex-direction: column; }
+    .sidebar {
+      width: 100%; height: auto; position: sticky; top: 0; z-index: 10;
+      flex-direction: row; align-items: center; justify-content: space-between;
+      padding: 12px 16px; border-right: none; border-bottom: 1px solid var(--border); gap: 12px;
+    }
+    .menu-toggle {
+      display: inline-grid; place-items: center; width: 36px; height: 36px;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); cursor: pointer;
+    }
+    .menu-toggle svg { width: 18px; height: 18px; }
+    .nav, .user-card { display: none; }
+    .sidebar.open { flex-wrap: wrap; }
+    .sidebar.open .nav { display: flex; width: 100%; order: 3; }
+    .sidebar.open .user-card { display: flex; width: 100%; order: 4; }
+    main { padding: 20px 16px; }
+    .metrics { grid-template-columns: 1fr; }
+    .hero { grid-template-columns: 1fr; gap: 20px; }
+    .hero-score { border-right: none; padding-right: 0; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+    .meter { width: 100%; }
+  }
+  @media (max-width: 520px) {
+    header.top .btn-primary { width: 100%; }
+    .card { padding: 20px; }
+    .table-wrap { margin: 0 -20px; }
+    th, td { padding: 12px 20px; }
+    .score b { font-size: 48px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
+    <div class="logo">
+      <span class="logo-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+      </span>
+      TrainSense
+    </div>
+    <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="sidebar-nav" aria-label="Buka menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="nav" id="sidebar-nav">
+      <a href="index.html" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        Dashboard AI
+      </a>
+      <a href="catat-latihan.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        Catat Latihan
+      </a>
+      <a href="simulasi-fuzzy.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 16l4-6 4 3 5-8"/></svg>
+        Rincian Fuzzy &amp; Simulasi
+      </a>
+      <a href="profil.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+        Pengaturan Profil
+      </a>
+    </nav>
+    <div class="user-card">
+      <span class="avatar" aria-hidden="true">RP</span>
+      <div>
+        <strong>Raka Pratama</strong>
+        <span>Level: Menengah</span>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="top reveal">
+      <div>
+        <h1>Dashboard Pelatih AI</h1>
+        <p><time datetime="2026-12-27">Minggu, 27 Desember 2026</time></p>
+      </div>
+      <a class="btn-primary" href="catat-latihan.html">+ Catat Latihan</a>
+    </header>
+
+    <section class="card hero reveal" style="animation-delay:.05s" aria-labelledby="hero-title">
+      <div class="hero-score">
+        <span class="card-title">Skor Kesiapan</span>
+        <div class="score mono" aria-label="Skor kesiapan 48.9 dari 100"><b>48.9</b><span>/ 100</span></div>
+        <div class="meter" role="presentation"><i></i></div>
+        <span class="badge badge-warn">ZONA EASY</span>
+      </div>
+      <div class="hero-reco">
+        <h2 id="hero-title">Kesiapan Tubuh &amp; Saran Besok</h2>
+        <div class="reco-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+          <p>Beban 7 hari cukup padat (<span class="mono">1.560 AU</span>). Lakukan pemulihan aktif <span class="mono">25–30</span> menit seperti jalan santai atau stretching dengan usaha ringan (RPE maks <span class="mono">4</span>).</p>
+        </div>
+        <div class="reco-meta">
+          <span>Untuk: Senin, 28 Desember 2026</span>
+          <span>Diperbarui setelah sesi Lari hari ini</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="metrics" aria-label="Metrik utama">
+      <article class="card metric reveal" style="animation-delay:.1s">
+        <h3 class="card-title">Beban Latihan 7 Hari</h3>
+        <div class="metric-value"><b class="mono">1.560</b><small class="mono">AU</small></div>
+        <p>Rentang menengah: <span class="mono">1.200–1.800</span> AU</p>
+      </article>
+      <article class="card metric reveal" style="animation-delay:.15s">
+        <h3 class="card-title">Risiko Cedera (ACWR)</h3>
+        <div class="metric-value"><b class="mono">1.28</b><span class="badge badge-safe">Aman</span></div>
+        <p>Zona aman: <span class="mono">0.80–1.30</span></p>
+      </article>
+      <article class="card metric reveal" style="animation-delay:.2s">
+        <h3 class="card-title">Tingkat Kelelahan</h3>
+        <div class="metric-value"><b class="mono">7.0</b><small class="mono">/ 10</small></div>
+        <p>Dihitung dari RPE terakhir &amp; kualitas tidur</p>
+      </article>
+    </section>
+
+    <section class="split">
+      <article class="card reveal" style="animation-delay:.25s" aria-labelledby="chart-title">
+        <div class="card-head">
+          <h3 id="chart-title">Tren Beban Latihan 7 Hari Terakhir</h3>
+          <span class="muted" style="font-size:13px">21–27 Des 2026 · satuan AU</span>
+        </div>
+        <div class="chart" role="img" aria-label="Diagram batang beban latihan: Senin 0, Selasa 480, Rabu 0, Kamis 300, Jumat 0, Sabtu 420, Minggu 360 AU">
+          <div class="y-axis mono" aria-hidden="true"><span>600</span><span>450</span><span>300</span><span>150</span><span>0</span></div>
+          <div class="plot" aria-hidden="true">
+            <div class="grid-lines"><span></span><span></span><span></span><span></span><span></span></div>
+            <div class="bars" id="bars"></div>
+            <div class="x-axis" id="xaxis"></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card reveal" style="animation-delay:.3s" aria-labelledby="rules-title">
+        <div class="card-head"><h3 id="rules-title">Status Aturan Pengaman</h3></div>
+        <ul class="checklist">
+          <li>
+            <span class="check safe" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>
+            <div><span class="label">Lonjakan Beban ACWR</span><span class="value safe">Aman</span></div>
+          </li>
+          <li>
+            <span class="check warn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg></span>
+            <div><span class="label">Durasi Pemulihan</span><span class="value warn">Disarankan Easy</span></div>
+          </li>
+          <li>
+            <span class="check info" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>
+            <div><span class="label">Metode Hitung</span><span class="value info">Fuzzy Tsukamoto</span></div>
+          </li>
+        </ul>
+      </article>
+    </section>
+
+    <section class="card reveal" style="animation-delay:.35s" aria-labelledby="history-title">
+      <div class="card-head"><h3 id="history-title">Riwayat Latihan Terakhir</h3></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Tanggal</th>
+              <th scope="col">Olahraga</th>
+              <th scope="col" class="num">Durasi</th>
+              <th scope="col" class="num">RPE</th>
+              <th scope="col" class="num">Tidur</th>
+              <th scope="col" class="num">Beban (AU)</th>
+              <th scope="col" class="num">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <p id="pageInfo" aria-live="polite">Menampilkan 1–4 dari 14 sesi</p>
+        <nav class="pages" aria-label="Paginasi">
+          <button type="button" disabled aria-label="Sebelumnya">‹</button>
+          <button type="button" aria-current="page">1</button>
+          <button type="button">2</button>
+          <button type="button">3</button>
+          <button type="button">4</button>
+          <button type="button" aria-label="Berikutnya">›</button>
+        </nav>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  const week = [
+    { d: "Sen", v: 0 }, { d: "Sel", v: 480 }, { d: "Rab", v: 0 },
+    { d: "Kam", v: 300 }, { d: "Jum", v: 0 }, { d: "Sab", v: 420 }, { d: "Min", v: 360, today: true },
+  ];
+  const max = 600;
+  document.getElementById("bars").innerHTML = week.map((w, i) => `
+    <div class="bar-col${w.today ? " today" : ""}">
+      <span class="val mono">${w.v || "–"}</span>
+      <div class="bar${w.v ? "" : " zero"}" style="height:${(w.v / max) * 100}%;animation-delay:${0.35 + i * 0.06}s"></div>
+    </div>`).join("");
+  document.getElementById("xaxis").innerHTML = week.map(w => `<span class="${w.today ? "today" : ""}">${w.d}</span>`).join("");
+
+  let total = 14;
+  let sessions = [
+    { t: "27 Des 2026", s: "Lari", dur: 45, rpe: 8, tidur: 6, au: 360 },
+    { t: "26 Des 2026", s: "Gym", dur: 60, rpe: 7, tidur: 7, au: 420 },
+    { t: "24 Des 2026", s: "Sepeda", dur: 50, rpe: 6, tidur: 8, au: 300 },
+    { t: "22 Des 2026", s: "Futsal", dur: 60, rpe: 8, tidur: 7, au: 480 },
+  ];
+  const trash = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
+
+  function render() {
+    document.getElementById("rows").innerHTML = sessions.map((r, i) => `
+      <tr>
+        <td>${r.t}</td>
+        <td><span class="sport"><i aria-hidden="true"></i>${r.s}</span></td>
+        <td class="num mono">${r.dur} mnt</td>
+        <td class="num mono">${r.rpe}/10</td>
+        <td class="num mono">${r.tidur}/10</td>
+        <td class="num mono"><strong>${r.au}</strong></td>
+        <td class="num"><button class="icon-btn" type="button" data-i="${i}" aria-label="Hapus sesi ${r.s} ${r.t}">${trash}</button></td>
+      </tr>`).join("");
+    document.getElementById("pageInfo").textContent =
+      sessions.length ? `Menampilkan 1–${sessions.length} dari ${total} sesi` : `Tidak ada sesi ditampilkan dari ${total} sesi`;
+  }
+  document.getElementById("rows").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-i]");
+    if (!btn) return;
+    const r = sessions[+btn.dataset.i];
+    if (confirm(`Hapus sesi ${r.s} pada ${r.t}?`)) {
+      sessions.splice(+btn.dataset.i, 1);
+      total -= 1;
+      render();
+    }
+  });
+  render();
+
+  const sidebar = document.getElementById("sidebar");
+  const toggle = document.getElementById("menuToggle");
+  toggle.addEventListener("click", () => {
+    const open = sidebar.classList.toggle("open");
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "Tutup menu" : "Buka menu");
+  });
+</script>
+</body>
+</html>

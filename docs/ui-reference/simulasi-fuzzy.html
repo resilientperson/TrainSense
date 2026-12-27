@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rincian Fuzzy &amp; Simulasi · TrainSense</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #F1F5F9; --card: #FFFFFF; --border: #E2E8F0; --primary: #1E3A8A;
+    --text: #0F172A; --muted: #64748B; --safe: #0F766E; --warn: #B45309; --danger: #991B1B;
+    --radius: 12px; --shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--bg); }
+  body { font-family: "IBM Plex Sans", system-ui, sans-serif; color: var(--text); background: var(--bg); font-size: 14px; line-height: 1.5; }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .app { display: flex; min-height: 100vh; }
+
+  .sidebar { width: 250px; flex-shrink: 0; background: var(--card); border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 32px; padding: 24px 16px; position: sticky; top: 0; height: 100vh; }
+  .logo { display: flex; align-items: center; gap: 10px; padding: 0 8px; font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
+  .logo-mark { width: 32px; height: 32px; border-radius: 8px; background: var(--primary); display: grid; place-items: center; color: var(--card); }
+  .nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .nav a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; color: var(--muted); text-decoration: none; font-weight: 500; }
+  .nav a:hover { background: var(--bg); color: var(--text); }
+  .nav a[aria-current="page"] { background: #EEF2FA; color: var(--primary); font-weight: 600; }
+  .nav svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .user-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; display: flex; align-items: center; gap: 12px; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: #EEF2FA; color: var(--primary); display: grid; place-items: center; font-weight: 600; font-size: 13px; }
+  .user-card strong { display: block; font-size: 13px; }
+  .user-card span { font-size: 12px; color: var(--muted); }
+  .menu-toggle { display: none; }
+
+  main { flex: 1; min-width: 0; padding: 32px; display: flex; flex-direction: column; gap: 24px; max-width: 1280px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  header.top h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+  header.top p { color: var(--muted); text-wrap: pretty; }
+  .crumb { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .crumb a { color: var(--muted); text-decoration: none; }
+  .crumb a:hover { color: var(--primary); }
+
+  .btn { font: inherit; font-weight: 600; padding: 10px 18px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+  .btn-primary { background: var(--primary); color: var(--card); }
+  .btn-primary:hover { background: #172E6E; }
+  .btn-ghost { background: var(--card); color: var(--text); border-color: var(--border); }
+  .btn-ghost:hover { background: var(--bg); }
+  .btn svg { width: 16px; height: 16px; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; min-width: 0; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+  .card-head h2 { font-size: 16px; font-weight: 600; }
+  .card-head p { font-size: 13px; color: var(--muted); text-wrap: pretty; }
+  .step { font-size: 12px; font-weight: 600; color: var(--primary); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
+
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; padding: 4px 10px; border-radius: 99px; width: fit-content; }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .badge-safe { color: var(--safe); background: #E6F4F1; }
+  .badge-warn { color: var(--warn); background: #FEF3E2; }
+  .badge-danger { color: var(--danger); background: #FBEAEA; }
+  .badge-primary { color: var(--primary); background: #EEF2FA; }
+
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: stretch; }
+
+  /* Simulator */
+  .scenarios { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .scenarios button { font: inherit; font-size: 13px; font-weight: 500; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border); background: var(--card); color: var(--muted); cursor: pointer; }
+  .scenarios button:hover { color: var(--text); border-color: #C7D2E6; }
+  .scenarios button[aria-pressed="true"] { color: var(--primary); background: #EEF2FA; border-color: var(--primary); }
+  .sliders { display: flex; flex-direction: column; }
+  .slider { display: flex; flex-direction: column; gap: 8px; padding: 18px 0; border-bottom: 1px solid var(--border); }
+  .slider:last-child { border-bottom: none; padding-bottom: 0; }
+  .slider-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .slider label { font-weight: 600; }
+  .slider .hint { font-size: 13px; color: var(--muted); }
+  .slider-val { display: flex; align-items: baseline; gap: 6px; }
+  .slider-val b { font-size: 18px; font-weight: 600; }
+  .slider-val span { font-size: 12px; color: var(--muted); }
+  .slider-val .was { font-size: 12px; color: var(--muted); }
+  input[type="range"] { width: 100%; accent-color: var(--primary); height: 24px; }
+  .ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+
+  /* Result */
+  .result { display: flex; flex-direction: column; gap: 20px; }
+  .score { display: flex; align-items: baseline; gap: 8px; }
+  .score b { font-size: 56px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; }
+  .score span { font-size: 18px; color: var(--muted); }
+  .result-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .delta { font-size: 13px; color: var(--muted); }
+  .delta b { font-weight: 600; }
+  .delta .up { color: var(--safe); } .delta .down { color: var(--danger); }
+  .zone-track { position: relative; display: flex; height: 8px; border-radius: 99px; overflow: visible; }
+  .zone-track span { height: 100%; }
+  .zone-track span:first-child { border-radius: 99px 0 0 99px; }
+  .zone-track span:nth-child(4) { border-radius: 0 99px 99px 0; }
+  .zone-track i { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; background: var(--card); border: 3px solid var(--text); transform: translate(-50%, -50%); transition: left .3s ease; }
+  .zone-track .ghost { width: 2px; height: 16px; border: none; border-radius: 0; background: var(--muted); opacity: .6; }
+  .zone-labels { display: grid; grid-template-columns: 35fr 25fr 20fr 20fr; font-size: 11px; color: var(--muted); }
+  .note { font-size: 13px; line-height: 1.6; padding: 14px; border-radius: 10px; background: #F8FAFC; border: 1px solid var(--border); text-wrap: pretty; }
+  .note strong { display: block; color: var(--text); font-size: 14px; margin-bottom: 4px; }
+  .note.warn { background: #FFFBF3; border-color: #F3DDB8; }
+  .note.danger { background: #FDF5F5; border-color: #F0CFCF; }
+  .note.safe { background: #F3FAF8; border-color: #CDE7E2; }
+  .kv { list-style: none; display: flex; flex-direction: column; border-top: 1px solid var(--border); }
+  .kv li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .kv li:last-child { border-bottom: none; padding-bottom: 0; }
+  .kv span { color: var(--muted); }
+  .kv b { font-weight: 600; }
+
+  /* Fuzzification */
+  .mf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .mf { border: 1px solid var(--border); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .mf h3 { font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+  .mf h3 .mono { color: var(--primary); }
+  .mf svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .degrees { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .degrees li { display: grid; grid-template-columns: 10px 1fr 56px 44px; align-items: center; gap: 8px; font-size: 13px; }
+  .degrees li.zero { color: var(--muted); }
+  .degrees .sw { width: 10px; height: 10px; border-radius: 2px; }
+  .degrees .bar { height: 6px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+  .degrees .bar i { display: block; height: 100%; border-radius: 99px; transition: width .3s ease; }
+  .degrees .mono { text-align: right; font-weight: 500; }
+
+  /* Rule matrix — signature */
+  .matrices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .matrix { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .matrix-title { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 600; }
+  .matrix-title .mono { font-weight: 500; color: var(--muted); font-size: 12px; }
+  .matrix.dim .matrix-title { color: var(--muted); }
+  .grid { display: grid; grid-template-columns: 56px repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .grid .h { font-size: 11px; color: var(--muted); display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.2; padding: 2px; }
+  .grid .h.row { justify-content: flex-start; text-align: left; }
+  .cell { aspect-ratio: 1.15 / 1; border-radius: 8px; border: 1px solid var(--border); display: flex; flex-direction: column; justify-content: space-between; padding: 6px 8px; background: var(--card); transition: background .25s, border-color .25s; min-width: 0; }
+  .cell .out { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.02em; }
+  .cell .a { font-size: 12px; color: var(--muted); align-self: flex-end; }
+  .cell.on { border-color: var(--c); }
+  .cell.on .out { color: var(--c); }
+  .cell.on .a { color: var(--text); font-weight: 600; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 20px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin: 20px -24px -24px; }
+  table { width: 100%; border-collapse: collapse; min-width: 680px; }
+  th, td { text-align: left; padding: 11px 24px; white-space: nowrap; }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; background: #F8FAFC; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  td { border-bottom: 1px solid var(--border); }
+  tbody tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; }
+  .cond { color: var(--muted); }
+  .cond b { color: var(--text); font-weight: 500; }
+
+  /* Defuzzification */
+  .defuzz { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: center; }
+  .formula { border: 1px solid var(--border); border-radius: 10px; padding: 20px; background: #F8FAFC; display: flex; flex-direction: column; gap: 14px; }
+  .frac { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; }
+  .frac .fr { display: inline-flex; flex-direction: column; align-items: center; }
+  .frac .fr span:first-child { border-bottom: 1.5px solid var(--text); padding: 0 6px 4px; }
+  .frac .fr span:last-child { padding: 4px 6px 0; }
+  .frac .res { font-size: 22px; font-weight: 600; color: var(--primary); }
+  .expanded { font-size: 12px; color: var(--muted); line-height: 1.7; word-break: break-word; }
+  .defuzz svg { width: 100%; height: auto; display: block; overflow: visible; }
+
+  .reveal { animation: rise 0.5s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } .zone-track i, .degrees .bar i, .cell { transition: none; } }
+
+  @media (max-width: 1100px) {
+    .split { grid-template-columns: 1fr; }
+    .mf-grid, .matrices { grid-template-columns: 1fr; }
+    .defuzz { grid-template-columns: 1fr; }
+    .mf-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .matrices { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  }
+  @media (max-width: 900px) {
+    .app { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: sticky; top: 0; z-index: 10; flex-direction: row; align-items: center; justify-content: space-between; padding: 12px 16px; border-right: none; border-bottom: 1px solid var(--border); gap: 12px; }
+    .menu-toggle { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); cursor: pointer; }
+    .menu-toggle svg { width: 18px; height: 18px; }
+    .nav, .user-card { display: none; }
+    .sidebar.open { flex-wrap: wrap; }
+    .sidebar.open .nav { display: flex; width: 100%; order: 3; }
+    .sidebar.open .user-card { display: flex; width: 100%; order: 4; }
+    main { padding: 20px 16px; }
+  }
+  @media (max-width: 600px) {
+    .card { padding: 20px; }
+    .table-wrap { margin: 20px -20px -20px; }
+    th, td { padding: 11px 20px; }
+    header.top .btn { width: 100%; }
+    .score b { font-size: 48px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
+    <div class="logo">
+      <span class="logo-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+      </span>
+      TrainSense
+    </div>
+    <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="sidebar-nav" aria-label="Buka menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="nav" id="sidebar-nav">
+      <a href="index.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        Dashboard AI
+      </a>
+      <a href="catat-latihan.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        Catat Latihan
+      </a>
+      <a href="simulasi-fuzzy.html" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 16l4-6 4 3 5-8"/></svg>
+        Rincian Fuzzy &amp; Simulasi
+      </a>
+      <a href="profil.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+        Pengaturan Profil
+      </a>
+    </nav>
+    <div class="user-card">
+      <span class="avatar" aria-hidden="true">RP</span>
+      <div>
+        <strong>Raka Pratama</strong>
+        <span>Level: Menengah</span>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="top reveal">
+      <div>
+        <div class="crumb"><a href="index.html">Dashboard AI</a><span aria-hidden="true">/</span><span>Rincian Fuzzy &amp; Simulasi</span></div>
+        <h1>Rincian Fuzzy &amp; Simulasi</h1>
+        <p>Lihat bagaimana skor kesiapan <span class="mono">48.9</span> dihitung dengan Fuzzy Tsukamoto, lalu coba skenario &ldquo;bagaimana jika&rdquo;.</p>
+      </div>
+      <button class="btn btn-ghost" type="button" id="resetBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        Kembalikan ke Data Hari Ini
+      </button>
+    </header>
+
+    <div class="split">
+      <section class="card reveal" style="animation-delay:.05s" aria-labelledby="sim-title">
+        <div class="card-head">
+          <div>
+            <p class="step">Simulasi What-If</p>
+            <h2 id="sim-title">Ubah input, lihat kesiapan berubah</h2>
+          </div>
+        </div>
+        <div class="scenarios" role="group" aria-label="Skenario cepat" id="scenarios"></div>
+        <div class="sliders">
+          <div class="slider">
+            <div class="slider-top">
+              <label for="inLoad">Beban Latihan 7 Hari</label>
+              <div class="slider-val"><b class="mono" id="vLoad">1560</b><span>AU</span></div>
+            </div>
+            <input type="range" id="inLoad" min="0" max="3000" step="10" value="1560" aria-describedby="hLoad" />
+            <div class="ticks mono" aria-hidden="true"><span>0</span><span>1.000</span><span>2.000</span><span>3.000</span></div>
+            <span class="hint" id="hLoad">Total durasi × RPE seluruh sesi 7 hari terakhir.</span>
+          </div>
+          <div class="slider">
+            <div class="slider-top">
+              <label for="inAcwr">Rasio Beban (ACWR)</label>
+              <div class="slider-val"><b class="mono" id="vAcwr">1.28</b></div>
+            </div>
+            <input type="range" id="inAcwr" min="0.4" max="2" step="0.01" value="1.28" aria-describedby="hAcwr" />
+            <div class="ticks mono" aria-hidden="true"><span>0.40</span><span>0.80</span><span>1.20</span><span>1.60</span><span>2.00</span></div>
+            <span class="hint" id="hAcwr">Beban akut 7 hari dibanding rata-rata 28 hari. Zona aman 0.80–1.30.</span>
+          </div>
+          <div class="slider">
+            <div class="slider-top">
+              <label for="inFat">Tingkat Kelelahan</label>
+              <div class="slider-val"><b class="mono" id="vFat">7.0</b><span>/ 10</span></div>
+            </div>
+            <input type="range" id="inFat" min="0" max="10" step="0.1" value="7" aria-describedby="hFat" />
+            <div class="ticks mono" aria-hidden="true"><span>0</span><span>2.5</span><span>5</span><span>7.5</span><span>10</span></div>
+            <span class="hint" id="hFat">Dari RPE sesi terakhir dan kualitas tidur semalam.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card result reveal" style="animation-delay:.1s" aria-labelledby="res-title" aria-live="polite">
+        <div>
+          <p class="step">Hasil Simulasi</p>
+          <h2 id="res-title" style="font-size:16px;font-weight:600">Kesiapan Tubuh Besok</h2>
+        </div>
+        <div class="result-top">
+          <div class="score mono"><b id="score">48.9</b><span>/ 100</span></div>
+          <span class="badge badge-warn" id="zoneBadge">ZONA EASY</span>
+        </div>
+        <p class="delta" id="delta">Sama dengan data hari ini.</p>
+        <div>
+          <div class="zone-track" aria-hidden="true">
+            <span style="flex:35;background:#EFC9C9"></span>
+            <span style="flex:25;background:#F6DEBB"></span>
+            <span style="flex:20;background:#CDE7E2"></span>
+            <span style="flex:20;background:#D3DCEE"></span>
+            <i class="ghost" id="ghostMark" style="left:48.9%"></i>
+            <i id="mark" style="left:48.9%"></i>
+          </div>
+          <div class="zone-labels" aria-hidden="true" style="margin-top:8px"><span>Istirahat</span><span>Easy</span><span>Normal</span><span>Intensif</span></div>
+        </div>
+        <div class="note warn" id="reco"></div>
+        <ul class="kv">
+          <li><span>Aturan aktif</span><b class="mono" id="kvRules">4 dari 27</b></li>
+          <li><span>Aturan terkuat</span><b class="mono" id="kvTop">R14 · α 0.40</b></li>
+          <li><span>Metode</span><b>Fuzzy Tsukamoto</b></li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="card reveal" style="animation-delay:.15s" aria-labelledby="s1-title">
+      <div class="card-head">
+        <div>
+          <p class="step">Langkah 1 · Fuzzifikasi</p>
+          <h2 id="s1-title">Nilai tegas diubah menjadi derajat keanggotaan</h2>
+          <p>Garis vertikal menandai nilai input saat ini. Satu nilai bisa menjadi anggota lebih dari satu himpunan.</p>
+        </div>
+      </div>
+      <div class="mf-grid" id="mfGrid"></div>
+    </section>
+
+    <section class="card reveal" style="animation-delay:.2s" aria-labelledby="s2-title">
+      <div class="card-head">
+        <div>
+          <p class="step">Langkah 2 · Inferensi</p>
+          <h2 id="s2-title">Basis aturan (27 aturan IF–THEN)</h2>
+          <p>Kekuatan tiap aturan (α) = nilai minimum dari ketiga derajat keanggotaan. Sel berwarna adalah aturan yang aktif.</p>
+        </div>
+      </div>
+      <div class="matrices" id="matrices"></div>
+      <div class="legend" aria-hidden="true">
+        <span><i style="background:var(--danger)"></i>Kesiapan Rendah</span>
+        <span><i style="background:var(--warn)"></i>Kesiapan Sedang</span>
+        <span><i style="background:var(--safe)"></i>Kesiapan Tinggi</span>
+        <span>Baris = ACWR · Kolom = Kelelahan</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <caption class="sr-only">Aturan fuzzy yang aktif beserta nilai alfa dan z</caption>
+          <thead>
+            <tr><th>Aturan</th><th>Kondisi (IF)</th><th>Hasil (THEN)</th><th class="num">α-predikat</th><th class="num">z</th><th class="num">α × z</th></tr>
+          </thead>
+          <tbody id="activeRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card reveal" style="animation-delay:.25s" aria-labelledby="s3-title">
+      <div class="card-head">
+        <div>
+          <p class="step">Langkah 3 · Defuzzifikasi</p>
+          <h2 id="s3-title">Rata-rata terbobot menghasilkan skor akhir</h2>
+          <p>Pada Tsukamoto, setiap aturan menghasilkan nilai z tegas dari kurva output monoton, lalu dirata-rata dengan bobot α.</p>
+        </div>
+      </div>
+      <div class="defuzz">
+        <div class="formula">
+          <div class="frac mono">
+            <span>z* =</span>
+            <span class="fr"><span>Σ (α<sub>i</sub> × z<sub>i</sub>)</span><span>Σ α<sub>i</sub></span></span>
+            <span>=</span>
+            <span class="fr"><span id="num">60.91</span><span id="den">1.267</span></span>
+            <span>=</span>
+            <span class="res" id="zStar">48.9</span>
+          </div>
+          <p class="expanded mono" id="expanded"></p>
+        </div>
+        <div>
+          <svg id="outSvg" viewBox="0 0 420 190" role="img" aria-labelledby="outSvgTitle"><title id="outSvgTitle">Kurva himpunan output kesiapan dan posisi nilai z tiap aturan</title></svg>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  const C = { muted: '#94A3B8', primary: '#1E3A8A', warn: '#B45309', safe: '#0F766E', danger: '#991B1B', border: '#E2E8F0', text: '#0F172A', sub: '#64748B' };
+  const TODAY = { load: 1560, acwr: 1.28, fat: 7.0 };
+
+  const down = (x, a, b) => x <= a ? 1 : x >= b ? 0 : (b - x) / (b - a);
+  const up = (x, a, b) => x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a);
+  const trap = (x, a, b, c, d) => Math.max(0, Math.min((x - a) / (b - a), 1, (d - x) / (d - c)));
+  const tri = (x, a, b, c) => Math.max(0, Math.min((x - a) / (b - a), (c - x) / (c - b)));
+
+  const VARS = [
+    { key: 'load', name: 'Beban 7 Hari', unit: 'AU', min: 0, max: 3000, fmt: v => Math.round(v).toLocaleString('id-ID'), ticks: [0, 1000, 2000, 3000],
+      sets: [
+        { name: 'Rendah', fn: x => down(x, 800, 1400), color: C.muted },
+        { name: 'Menengah', fn: x => trap(x, 900, 1200, 1800, 2100), color: C.primary },
+        { name: 'Tinggi', fn: x => up(x, 1800, 2400), color: C.warn } ] },
+    { key: 'acwr', name: 'ACWR', unit: '', min: 0.4, max: 2, fmt: v => v.toFixed(2), ticks: [0.4, 0.8, 1.2, 1.6, 2.0],
+      sets: [
+        { name: 'Rendah', fn: x => down(x, 0.6, 0.9), color: C.muted },
+        { name: 'Aman', fn: x => trap(x, 0.7, 0.8, 1.2, 1.4), color: C.primary },
+        { name: 'Tinggi', fn: x => up(x, 1.2, 1.5), color: C.warn } ] },
+    { key: 'fat', name: 'Kelelahan', unit: '/10', min: 0, max: 10, fmt: v => v.toFixed(1), ticks: [0, 2.5, 5, 7.5, 10],
+      sets: [
+        { name: 'Rendah', fn: x => down(x, 3, 5), color: C.muted },
+        { name: 'Sedang', fn: x => tri(x, 3, 5.5, 8), color: C.primary },
+        { name: 'Tinggi', fn: x => up(x, 6, 9), color: C.warn } ] }
+  ];
+
+  const OUT = {
+    R: { name: 'Rendah', color: C.danger, z: a => 60 - 40 * a, fn: z => down(z, 20, 60) },
+    S: { name: 'Sedang', color: C.warn, z: a => 38 + 30.5 * a, fn: z => up(z, 38, 68.5) },
+    T: { name: 'Tinggi', color: C.safe, z: a => 60 + 35 * a, fn: z => up(z, 60, 95) }
+  };
+  // RULES[beban][acwr] = output per kelelahan (Rendah, Sedang, Tinggi)
+  const RULES = [
+    ['TTS', 'TSS', 'SSR'],
+    ['TSR', 'TSR', 'SRR'],
+    ['SSR', 'SRR', 'RRR']
+  ];
+
+  const ZONES = [
+    { max: 35, label: 'ZONA ISTIRAHAT', cls: 'danger', title: 'Istirahat total disarankan', text: 'Tubuh butuh pemulihan penuh. Hindari latihan, prioritaskan tidur 8 jam, hidrasi, dan peregangan ringan bila perlu.' },
+    { max: 60, label: 'ZONA EASY', cls: 'warn', title: 'Pemulihan aktif', text: 'Lakukan pemulihan aktif 25–30 menit seperti jalan santai atau stretching dengan usaha ringan (RPE maks 4).' },
+    { max: 80, label: 'ZONA NORMAL', cls: 'safe', title: 'Latihan normal', text: 'Kondisi baik untuk sesi biasa 45–60 menit dengan usaha sedang (RPE 5–7). Tetap jaga pemanasan.' },
+    { max: 101, label: 'ZONA INTENSIF', cls: 'primary', title: 'Siap sesi berat', text: 'Kesiapan tinggi. Cocok untuk interval atau sesi kualitas (RPE 8) selama beban mingguan tetap terkendali.' }
+  ];
+  const zoneOf = s => ZONES.find(z => s < z.max);
+
+  const SCENARIOS = [
+    { id: 'today', label: 'Data hari ini', v: TODAY },
+    { id: 'rest', label: 'Setelah istirahat 2 hari', v: { load: 1200, acwr: 1.02, fat: 4.0 } },
+    { id: 'hard', label: 'Tambah 1 sesi keras', v: { load: 1980, acwr: 1.52, fat: 8.4 } },
+    { id: 'light', label: 'Minggu ringan', v: { load: 900, acwr: 0.85, fat: 2.5 } }
+  ];
+
+  function compute(inp) {
+    const mu = VARS.map(v => v.sets.map(s => s.fn(inp[v.key])));
+    const rules = [];
+    let n = 0;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) {
+      const out = RULES[i][j][k];
+      const a = Math.min(mu[0][i], mu[1][j], mu[2][k]);
+      const r = { id: ++n, i, j, k, out, a, z: a > 0 ? OUT[out].z(a) : null };
+      rules.push(r);
+    }
+    const act = rules.filter(r => r.a > 0);
+    const num = act.reduce((s, r) => s + r.a * r.z, 0);
+    const den = act.reduce((s, r) => s + r.a, 0);
+    return { mu, rules, act, num, den, score: den ? num / den : 0 };
+  }
+
+  const f2 = v => v.toFixed(2), f3 = v => v.toFixed(3);
+  const state = { ...TODAY };
+  const todayScore = compute(TODAY).score;
+  const els = { load: inLoad, acwr: inAcwr, fat: inFat };
+
+  /* Static scaffolding */
+  scenarios.innerHTML = SCENARIOS.map(s => `<button type="button" data-id="${s.id}" aria-pressed="${s.id === 'today'}">${s.label}</button>`).join('');
+  mfGrid.innerHTML = VARS.map((v, vi) => `
+    <div class="mf">
+      <h3><span>${v.name}</span><span class="mono" id="mfVal${vi}"></span></h3>
+      <svg viewBox="0 0 300 130" role="img" aria-label="Kurva keanggotaan ${v.name}" id="mfSvg${vi}"></svg>
+      <ul class="degrees" id="mfDeg${vi}"></ul>
+    </div>`).join('');
+  const LOAD_NAMES = VARS[0].sets.map(s => s.name), ACWR_NAMES = VARS[1].sets.map(s => s.name), FAT_NAMES = VARS[2].sets.map(s => s.name);
+  matrices.innerHTML = LOAD_NAMES.map((ln, i) => `
+    <div class="matrix" id="mx${i}">
+      <div class="matrix-title"><span>Beban ${ln}</span><span class="mono" id="mxMu${i}"></span></div>
+      <div class="grid" role="table" aria-label="Aturan untuk beban ${ln}">
+        <div role="row" style="display:contents">
+          <span class="h" role="columnheader"><span class="sr-only">ACWR / Kelelahan</span></span>
+          ${FAT_NAMES.map(f => `<span class="h" role="columnheader">Lelah ${f}</span>`).join('')}
+        </div>
+        ${ACWR_NAMES.map((an, j) => `
+          <div role="row" style="display:contents">
+            <span class="h row" role="rowheader">ACWR ${an}</span>
+            ${[0,1,2].map(k => `<div class="cell" role="cell" id="c${i}${j}${k}"><span class="out mono"></span><span class="a mono"></span></div>`).join('')}
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+
+  function mfSvg(v, val, mu) {
+    const W = 300, H = 130, pl = 4, pr = 4, pt = 8, pb = 22, iw = W - pl - pr, ih = H - pt - pb;
+    const X = x => pl + (x - v.min) / (v.max - v.min) * iw, Y = m => pt + (1 - m) * ih;
+    let s = `<line x1="${pl}" x2="${W - pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="${C.border}"/><line x1="${pl}" x2="${W - pr}" y1="${Y(1)}" y2="${Y(1)}" stroke="${C.border}" stroke-dasharray="3 3"/>`;
+    v.ticks.forEach(t => s += `<text x="${X(t)}" y="${H - 4}" font-size="10" fill="${C.sub}" text-anchor="${t === v.min ? 'start' : t === v.max ? 'end' : 'middle'}" font-family="IBM Plex Mono">${v.fmt(t)}</text>`);
+    v.sets.forEach((set, si) => {
+      let d = '';
+      for (let p = 0; p <= 150; p++) { const x = v.min + (v.max - v.min) * p / 150; d += (p ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(set.fn(x)).toFixed(1); }
+      const on = mu[si] > 0;
+      s += `<path d="${d}" fill="none" stroke="${set.color}" stroke-width="${on ? 2.2 : 1.4}" opacity="${on ? 1 : 0.45}" stroke-linejoin="round"/>`;
+    });
+    const xv = X(val);
+    s += `<line x1="${xv}" x2="${xv}" y1="${pt - 4}" y2="${Y(0)}" stroke="${C.text}" stroke-width="1.5"/>`;
+    v.sets.forEach((set, si) => { if (mu[si] > 0) s += `<line x1="${pl}" x2="${xv}" y1="${Y(mu[si])}" y2="${Y(mu[si])}" stroke="${set.color}" stroke-dasharray="2 3" opacity=".7"/><circle cx="${xv}" cy="${Y(mu[si])}" r="4" fill="#fff" stroke="${set.color}" stroke-width="2"/>`; });
+    return s;
+  }
+
+  function outSvg(res) {
+    const W = 420, H = 190, pl = 6, pr = 6, pt = 12, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
+    const X = z => pl + z / 100 * iw, Y = m => pt + (1 - m) * ih;
+    let s = `<title>Kurva himpunan output kesiapan dan posisi nilai z tiap aturan</title>`;
+    [[0, 35, '#FDF5F5'], [35, 60, '#FFFBF3'], [60, 80, '#F3FAF8'], [80, 100, '#F3F6FC']].forEach(([a, b, f]) => s += `<rect x="${X(a)}" y="${pt}" width="${X(b) - X(a)}" height="${ih}" fill="${f}"/>`);
+    s += `<line x1="${pl}" x2="${W - pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="${C.border}"/>`;
+    [0, 20, 40, 60, 80, 100].forEach(t => s += `<text x="${X(t)}" y="${H - 8}" font-size="10" fill="${C.sub}" text-anchor="${t === 0 ? 'start' : t === 100 ? 'end' : 'middle'}" font-family="IBM Plex Mono">${t}</text>`);
+    Object.values(OUT).forEach(o => {
+      let d = '';
+      for (let p = 0; p <= 200; p++) { const z = p / 2; d += (p ? 'L' : 'M') + X(z).toFixed(1) + ' ' + Y(o.fn(z)).toFixed(1); }
+      s += `<path d="${d}" fill="none" stroke="${o.color}" stroke-width="1.8" opacity=".85"/>`;
+    });
+    res.act.forEach(r => {
+      const o = OUT[r.out];
+      s += `<line x1="${X(r.z)}" x2="${X(r.z)}" y1="${Y(r.a)}" y2="${Y(0)}" stroke="${o.color}" stroke-dasharray="2 3"/><circle cx="${X(r.z)}" cy="${Y(r.a)}" r="4" fill="#fff" stroke="${o.color}" stroke-width="2"/>`;
+    });
+    const xz = X(res.score);
+    s += `<line x1="${xz}" x2="${xz}" y1="${pt - 6}" y2="${Y(0)}" stroke="${C.primary}" stroke-width="2.5"/><rect x="${Math.min(Math.max(xz - 34, 0), W - 68)}" y="${pt - 2}" width="68" height="20" rx="4" fill="${C.primary}"/><text x="${Math.min(Math.max(xz, 34), W - 34)}" y="${pt + 12}" text-anchor="middle" font-size="11" font-weight="600" fill="#fff" font-family="IBM Plex Mono">z* ${res.score.toFixed(1)}</text>`;
+    return s;
+  }
+
+  function cond(r) {
+    return `<span class="cond">Beban <b>${LOAD_NAMES[r.i]}</b> ∧ ACWR <b>${ACWR_NAMES[r.j]}</b> ∧ Lelah <b>${FAT_NAMES[r.k]}</b></span>`;
+  }
+
+  function render() {
+    const res = compute(state);
+    vLoad.textContent = Math.round(state.load);
+    vAcwr.textContent = f2(state.acwr);
+    vFat.textContent = state.fat.toFixed(1);
+
+    VARS.forEach((v, vi) => {
+      const val = state[v.key], mu = res.mu[vi];
+      document.getElementById('mfVal' + vi).textContent = v.fmt(val) + (v.unit ? ' ' + v.unit : '');
+      document.getElementById('mfSvg' + vi).innerHTML = mfSvg(v, val, mu);
+      document.getElementById('mfDeg' + vi).innerHTML = v.sets.map((s, si) => `
+        <li class="${mu[si] ? '' : 'zero'}"><i class="sw" style="background:${s.color}"></i><span>${s.name}</span>
+        <span class="bar"><i style="width:${mu[si] * 100}%;background:${s.color}"></i></span><span class="mono">${f2(mu[si])}</span></li>`).join('');
+    });
+
+    res.rules.forEach(r => {
+      const el = document.getElementById(`c${r.i}${r.j}${r.k}`), o = OUT[r.out];
+      el.querySelector('.out').textContent = 'R' + r.id + ' · ' + o.name.slice(0, 3).toUpperCase();
+      el.querySelector('.a').textContent = r.a > 0 ? 'α ' + f2(r.a) : '—';
+      el.classList.toggle('on', r.a > 0);
+      el.style.setProperty('--c', o.color);
+      el.style.background = r.a > 0 ? `color-mix(in srgb, ${o.color} ${Math.round(6 + r.a * 22)}%, #fff)` : '';
+      el.setAttribute('aria-label', `Aturan ${r.id}: Beban ${LOAD_NAMES[r.i]}, ACWR ${ACWR_NAMES[r.j]}, Kelelahan ${FAT_NAMES[r.k]} maka Kesiapan ${o.name}. Alfa ${f2(r.a)}`);
+    });
+    LOAD_NAMES.forEach((_, i) => {
+      document.getElementById('mxMu' + i).textContent = 'μ ' + f2(res.mu[0][i]);
+      document.getElementById('mx' + i).classList.toggle('dim', res.mu[0][i] === 0);
+    });
+
+    activeRows.innerHTML = res.act.slice().sort((a, b) => b.a - a.a).map(r => `
+      <tr><td class="mono">R${r.id}</td><td>${cond(r)}</td>
+      <td><span class="badge badge-${r.out === 'R' ? 'danger' : r.out === 'S' ? 'warn' : 'safe'}">Kesiapan ${OUT[r.out].name}</span></td>
+      <td class="num mono">${f3(r.a)}</td><td class="num mono">${f2(r.z)}</td><td class="num mono">${f2(r.a * r.z)}</td></tr>`).join('');
+
+    num.textContent = f2(res.num);
+    den.textContent = f3(res.den);
+    zStar.textContent = res.score.toFixed(1);
+    expanded.textContent = '= (' + res.act.map(r => `${f3(r.a)}×${f2(r.z)}`).join(' + ') + ') / (' + res.act.map(r => f3(r.a)).join(' + ') + ')';
+    document.getElementById('outSvg').innerHTML = outSvg(res);
+
+    const sc = res.score, z = zoneOf(sc);
+    score.textContent = sc.toFixed(1);
+    zoneBadge.className = 'badge badge-' + z.cls;
+    zoneBadge.textContent = z.label;
+    mark.style.left = Math.min(100, Math.max(0, sc)) + '%';
+    ghostMark.style.left = todayScore + '%';
+    const d = sc - todayScore;
+    delta.innerHTML = Math.abs(d) < 0.05 ? 'Sama dengan data hari ini <span class="mono">(48.9)</span>.'
+      : `<b class="mono ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}</b> dibanding hari ini <span class="mono">(48.9)</span>. Garis tipis = posisi hari ini.`;
+    reco.className = 'note ' + (z.cls === 'primary' ? '' : z.cls);
+    reco.innerHTML = `<strong>${z.title}</strong>${z.text}`;
+    const top = res.act.reduce((m, r) => r.a > m.a ? r : m, res.act[0]);
+    kvRules.textContent = `${res.act.length} dari 27`;
+    kvTop.textContent = top ? `R${top.id} · α ${f2(top.a)}` : '—';
+  }
+
+  function setState(v, id) {
+    Object.assign(state, v);
+    Object.keys(els).forEach(k => els[k].value = state[k]);
+    scenarios.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
+    render();
+  }
+
+  Object.keys(els).forEach(k => els[k].addEventListener('input', e => {
+    state[k] = parseFloat(e.target.value);
+    const match = SCENARIOS.find(s => Object.keys(s.v).every(key => Math.abs(s.v[key] - state[key]) < 1e-6));
+    scenarios.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', match ? b.dataset.id === match.id : false));
+    render();
+  }));
+  scenarios.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const s = SCENARIOS.find(x => x.id === b.dataset.id); setState(s.v, s.id);
+  });
+  resetBtn.addEventListener('click', () => setState(TODAY, 'today'));
+
+  const sidebar = document.getElementById('sidebar'), toggle = document.getElementById('menuToggle');
+  toggle.addEventListener('click', () => {
+    const open = sidebar.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', open);
+    toggle.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+  });
+
+  render();
+</script>
+</body>
+</html>
