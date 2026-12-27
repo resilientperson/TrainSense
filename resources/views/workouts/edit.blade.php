@@ -189,7 +189,7 @@
 
     <div>
       <span class="card-title">Beban Sesi</span>
-      <div class="load-big mono" style="margin-top:8px"><b id="pvLoad">{{ number_format($initialPreview['session_load'], 0, ',', '.') }}</b><span>AU</span></div>
+      <div class="load-big mono" style="margin-top:8px"><b id="pvLoad">{{ number_format($initialPreview['session_load'], 0, ',', '.') }}</b><span>poin</span></div>
       <p class="formula mono" id="pvFormula">{{ $workout->duration_min }} mnt × intensitas {{ $workout->rpe }}</p>
     </div>
 

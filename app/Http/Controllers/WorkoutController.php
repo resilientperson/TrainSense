@@ -93,7 +93,7 @@ class WorkoutController extends Controller
 
         return redirect()->route('workouts.create')
             ->with('new_workout_id', $workout->id)
-            ->with('toast', "Sesi {$workout->sport_type} {$workout->duration_min} mnt tersimpan · {$fmtLoad} AU");
+            ->with('toast', "Sesi {$workout->sport_type} {$workout->duration_min} mnt tersimpan · {$fmtLoad} poin");
     }
 
     public function edit(Request $request, WorkoutLog $workout, FuzzyCoachService $fuzzy): View
@@ -144,7 +144,7 @@ class WorkoutController extends Controller
         $fmtLoad = number_format($workout->session_load, 0, ',', '.');
 
         return redirect()->route('dashboard')
-            ->with('toast', "Sesi {$workout->sport_type} diperbarui ({$fmtLoad} AU) dan kesiapan dihitung ulang.");
+            ->with('toast', "Sesi {$workout->sport_type} diperbarui ({$fmtLoad} poin) dan kesiapan dihitung ulang.");
     }
 
     public function destroy(Request $request, WorkoutLog $workout, FuzzyCoachService $fuzzy): RedirectResponse

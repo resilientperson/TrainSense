@@ -248,7 +248,7 @@ class FuzzyCoachService
             if ($overLevelLimit) {
                 $zone = $this->lowerZone($zone, 'EASY');
                 $fmtMax = number_format($hi, 0, ',', '.');
-                $overrideReasons[] = "Beban 7 hari melebihi batas atas level ({$fmtMax} AU) saat riwayat masih di bawah 21 hari, zona dibatasi paling tinggi Easy.";
+                $overrideReasons[] = "Beban 7 hari melebihi batas atas level ({$fmtMax} poin) saat riwayat masih di bawah 21 hari, zona dibatasi paling tinggi Easy.";
             }
             if ($poorSleepStreak) {
                 $zone = $this->lowerZone($zone, 'EASY');
@@ -770,11 +770,11 @@ class FuzzyCoachService
         $goalTail = $goal ? " Tetap selaraskan dengan tujuanmu: {$goal}." : '';
 
         if ($acwrDanger) {
-            return "{$sportLead}lonjakan beban terlalu tinggi terdeteksi (rasio {$fmtAcwr}, beban 7 hari {$fmtLoad} AU). Ambil istirahat total besok, prioritaskan tidur 8 jam, hidrasi, dan peregangan ringan.";
+            return "{$sportLead}lonjakan beban terlalu tinggi terdeteksi (rasio {$fmtAcwr}, beban 7 hari {$fmtLoad} poin). Ambil istirahat total besok, prioritaskan tidur 8 jam, hidrasi, dan peregangan ringan.";
         }
 
         if ($poorSleepStreak) {
-            return "{$sportLead}kualitas tidur kurang baik dalam 2 hari berturut-turut (beban 7 hari {$fmtLoad} AU). Turunkan intensitas menjadi pemulihan aktif 20–25 menit dengan usaha ringan (skala 1–4) dan fokus memperbaiki tidur.";
+            return "{$sportLead}kualitas tidur kurang baik dalam 2 hari berturut-turut (beban 7 hari {$fmtLoad} poin). Turunkan intensitas menjadi pemulihan aktif 20–25 menit dengan usaha ringan (skala 1–4) dan fokus memperbaiki tidur.";
         }
 
         if ($heavyStreak) {
@@ -782,14 +782,14 @@ class FuzzyCoachService
         }
 
         if ($overLevelLimit && $zone !== 'ISTIRAHAT') {
-            return "{$sportLead}beban 7 hari ({$fmtLoad} AU) sudah melewati batas atas levelmu ({$fmtMax} AU). Karena riwayat latihan masih di bawah 21 hari, jaga tempo dengan sesi ringan besok.{$targetTail}";
+            return "{$sportLead}beban 7 hari ({$fmtLoad} poin) sudah melewati batas atas levelmu ({$fmtMax} poin). Karena riwayat latihan masih di bawah 21 hari, jaga tempo dengan sesi ringan besok.{$targetTail}";
         }
 
         return match ($zone) {
-            'ISTIRAHAT' => "{$sportLead}tubuh butuh pemulihan penuh (beban 7 hari {$fmtLoad} AU" . ($acwrReady ? ", rasio {$fmtAcwr}" : '') . "). Hindari latihan berat, prioritaskan tidur 8 jam dan hidrasi.{$targetTail}",
-            'EASY' => "{$sportLead}beban 7 hari cukup padat ({$fmtLoad} AU). Besok lakukan pemulihan aktif 25–30 menit seperti jalan santai atau stretching dengan usaha ringan (skala 1–4).{$targetTail}{$goalTail}",
-            'NORMAL' => "{$sportLead}kondisi tubuh stabil (beban 7 hari {$fmtLoad} AU). Cocok untuk sesi latihan normal 45–60 menit dengan usaha sedang (skala 5–7).{$targetTail}{$goalTail}",
-            'INTENSIF' => "{$sportLead}kesiapan tubuh tinggi (beban 7 hari {$fmtLoad} AU). Cocok untuk sesi interval atau latihan intensif (skala 8) selama beban mingguan tetap terkendali.{$targetTail}{$goalTail}",
+            'ISTIRAHAT' => "{$sportLead}tubuh butuh pemulihan penuh (beban 7 hari {$fmtLoad} poin" . ($acwrReady ? ", rasio {$fmtAcwr}" : '') . "). Hindari latihan berat, prioritaskan tidur 8 jam dan hidrasi.{$targetTail}",
+            'EASY' => "{$sportLead}beban 7 hari cukup padat ({$fmtLoad} poin). Besok lakukan pemulihan aktif 25–30 menit seperti jalan santai atau stretching dengan usaha ringan (skala 1–4).{$targetTail}{$goalTail}",
+            'NORMAL' => "{$sportLead}kondisi tubuh stabil (beban 7 hari {$fmtLoad} poin). Cocok untuk sesi latihan normal 45–60 menit dengan usaha sedang (skala 5–7).{$targetTail}{$goalTail}",
+            'INTENSIF' => "{$sportLead}kesiapan tubuh tinggi (beban 7 hari {$fmtLoad} poin). Cocok untuk sesi interval atau latihan intensif (skala 8) selama beban mingguan tetap terkendali.{$targetTail}{$goalTail}",
             default => "Pertahankan pola latihan seimbang dengan pemanasan dan pemulihan yang cukup.{$goalTail}",
         };
     }

@@ -159,14 +159,14 @@
       </div>
 
       <div class="levels" role="radiogroup" aria-label="Level kebugaran">
-        <label class="lvl"><input type="radio" name="level" value="Pemula" {{ $selectedLevel === 'Pemula' ? 'checked' : '' }} /><span><strong>Pemula</strong><small>Rutin &lt; 6 bulan, 1–3 sesi/minggu</small><em>600–1.200 AU</em></span></label>
-        <label class="lvl"><input type="radio" name="level" value="Menengah" {{ $selectedLevel === 'Menengah' ? 'checked' : '' }} /><span><strong>Menengah</strong><small>Rutin 6–24 bulan, 3–5 sesi/minggu</small><em>1.200–1.800 AU</em></span></label>
-        <label class="lvl"><input type="radio" name="level" value="Lanjut" {{ $selectedLevel === 'Lanjut' ? 'checked' : '' }} /><span><strong>Lanjut</strong><small>Rutin &gt; 2 tahun, 5+ sesi/minggu</small><em>1.800–2.600 AU</em></span></label>
+        <label class="lvl"><input type="radio" name="level" value="Pemula" {{ $selectedLevel === 'Pemula' ? 'checked' : '' }} /><span><strong>Pemula</strong><small>Rutin &lt; 6 bulan, 1–3 sesi/minggu</small><em>600–1.200 poin</em></span></label>
+        <label class="lvl"><input type="radio" name="level" value="Menengah" {{ $selectedLevel === 'Menengah' ? 'checked' : '' }} /><span><strong>Menengah</strong><small>Rutin 6–24 bulan, 3–5 sesi/minggu</small><em>1.200–1.800 poin</em></span></label>
+        <label class="lvl"><input type="radio" name="level" value="Lanjut" {{ $selectedLevel === 'Lanjut' ? 'checked' : '' }} /><span><strong>Lanjut</strong><small>Rutin &gt; 2 tahun, 5+ sesi/minggu</small><em>1.800–2.600 poin</em></span></label>
       </div>
 
       <div class="range-viz" aria-live="polite">
         <div class="row">
-          <p>Beban 7 hari saat ini <b class="mono" style="color:var(--text)">{{ number_format($acuteLoad7d, 0, ',', '.') }} AU</b></p>
+          <p>Beban 7 hari saat ini <b class="mono" style="color:var(--text)">{{ number_format($acuteLoad7d, 0, ',', '.') }} poin</b></p>
           <span class="badge badge-primary" id="loadCat">Menengah</span>
         </div>
         <div class="track" aria-hidden="true">

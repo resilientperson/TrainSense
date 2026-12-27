@@ -212,7 +212,7 @@
 
     <div>
       <span class="card-title">Beban Sesi</span>
-      <div class="load-big mono" style="margin-top:8px"><b id="pvLoad">315</b><span>AU</span></div>
+      <div class="load-big mono" style="margin-top:8px"><b id="pvLoad">315</b><span>poin</span></div>
       <p class="formula mono" id="pvFormula">45 mnt × intensitas 7</p>
     </div>
 
@@ -249,7 +249,7 @@
 <div class="mobile-sticky-preview" aria-live="polite">
   <div>
     <span class="lbl">Beban Sesi</span>
-    <strong class="mono"><span id="mobLoad">{{ number_format($initialPreview['session_load'], 0, ',', '.') }}</span> AU</strong>
+    <strong class="mono"><span id="mobLoad">{{ number_format($initialPreview['session_load'], 0, ',', '.') }}</span> poin</strong>
   </div>
   <div style="text-align:right">
     <span class="lbl">Prediksi Kesiapan</span>
@@ -265,7 +265,7 @@
 <section class="card reveal" style="animation-delay:.15s" aria-labelledby="week-title">
   <div class="card-head">
     <h3 id="week-title">Sesi Tercatat Minggu Ini</h3>
-    <span class="hint mono">{{ $weekRangeLabel }} · {{ number_format($base7d, 0, ',', '.') }} AU</span>
+    <span class="hint mono">{{ $weekRangeLabel }} · {{ number_format($base7d, 0, ',', '.') }} poin</span>
   </div>
   <div class="table-wrap">
     <table>

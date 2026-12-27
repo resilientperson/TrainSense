@@ -82,19 +82,19 @@
     if (LOAD < lo) {
       cat.textContent = 'Di bawah rentang';
       cat.className = 'badge badge-primary';
-      note.textContent = `Untuk level ${level}, ${fmt(LOAD)} AU tergolong ringan. AI akan lebih sering menyarankan sesi Normal–Intensif.`;
+      note.textContent = `Untuk level ${level}, ${fmt(LOAD)} poin tergolong ringan. AI akan lebih sering menyarankan sesi Normal–Intensif.`;
     } else if (LOAD > hi) {
       cat.textContent = 'Di atas rentang';
       cat.className = 'badge badge-danger';
-      note.textContent = `Untuk level ${level}, ${fmt(LOAD)} AU sudah melampaui rentang normal. Saran akan condong ke Istirahat atau Easy.`;
+      note.textContent = `Untuk level ${level}, ${fmt(LOAD)} poin sudah melampaui rentang normal. Saran akan condong ke Istirahat atau Easy.`;
     } else {
       cat.textContent = 'Dalam rentang';
       cat.className = 'badge badge-safe';
-      note.textContent = `Bebanmu berada di dalam rentang normal ${fmt(lo)}–${fmt(hi)} AU untuk level ${level}.`;
+      note.textContent = `Bebanmu berada di dalam rentang normal ${fmt(lo)}–${fmt(hi)} poin untuk level ${level}.`;
     }
 
     $('#sumNote').textContent =
-      `Dengan level ${level}, beban ${fmt(lo)}–${fmt(hi)} AU per minggu dianggap normal. ` +
+      `Dengan level ${level}, beban ${fmt(lo)}–${fmt(hi)} poin per minggu dianggap normal. ` +
       (isNaN(target) ? '' : `Pertahankan ${target} sesi dengan minimal ${target >= 6 ? 1 : 2} hari pemulihan.`);
 
     $('#savebar').classList.toggle('show', snapshot() !== saved);

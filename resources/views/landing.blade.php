@@ -100,7 +100,7 @@
         <div class="preview-info">
           <span class="badge badge-warn" id="landBadge">ZONA EASY</span>
           <div class="reco-mini" id="landReco">
-            Pasca sesi Lari terakhir, beban 7 hari cukup padat (1.560 AU). Besok lakukan pemulihan aktif 25–30 menit dengan usaha ringan.
+            Pasca sesi Lari terakhir, beban 7 hari cukup padat (1.560 poin). Besok lakukan pemulihan aktif 25–30 menit dengan usaha ringan.
           </div>
         </div>
       </div>
@@ -175,17 +175,17 @@
       heavy: {
         score: 48.9, tone: 'warn', stroke: '#B45309', badgeCls: 'badge-warn', badge: 'ZONA EASY',
         load: '1.560', acwr: '1.28', fat: '7.0/10', recoCls: '',
-        reco: 'Pasca sesi Lari terakhir, beban 7 hari cukup padat (1.560 AU). Besok lakukan pemulihan aktif 25–30 menit dengan usaha ringan.',
+        reco: 'Pasca sesi Lari terakhir, beban 7 hari cukup padat (1.560 poin). Besok lakukan pemulihan aktif 25–30 menit dengan usaha ringan.',
       },
       rest: {
         score: 74.2, tone: 'safe', stroke: '#0F766E', badgeCls: 'badge-safe', badge: 'ZONA NORMAL',
         load: '1.200', acwr: '1.02', fat: '4.0/10', recoCls: 'safe',
-        reco: 'Kondisi tubuh stabil setelah istirahat (1.200 AU). Cocok untuk sesi latihan normal 45–60 menit dengan usaha sedang.',
+        reco: 'Kondisi tubuh stabil setelah istirahat (1.200 poin). Cocok untuk sesi latihan normal 45–60 menit dengan usaha sedang.',
       },
       light: {
         score: 86.5, tone: 'primary', stroke: '#1E3A8A', badgeCls: 'badge-primary', badge: 'ZONA INTENSIF',
         load: '900', acwr: '0.85', fat: '2.5/10', recoCls: 'primary',
-        reco: 'Kesiapan tubuh tinggi (900 AU). Cocok untuk sesi interval atau latihan intensif selama beban mingguan tetap terkendali.',
+        reco: 'Kesiapan tubuh tinggi (900 poin). Cocok untuk sesi interval atau latihan intensif selama beban mingguan tetap terkendali.',
       },
     };
     const CIRC = 351.86;

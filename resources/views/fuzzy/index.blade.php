@@ -133,7 +133,7 @@
         <div class="slider">
           <div class="slider-top">
             <label for="inLoad">Beban Latihan 7 Hari</label>
-            <div class="slider-val"><b class="mono" id="vLoad">{{ (int) $rec->acute_load_7d }}</b><span>AU</span></div>
+            <div class="slider-val"><b class="mono" id="vLoad">{{ (int) $rec->acute_load_7d }}</b><span>poin</span></div>
           </div>
           <input type="range" id="inLoad" min="0" max="3000" step="10" value="{{ min(3000, (int) $rec->acute_load_7d) }}" aria-describedby="hLoad" />
           <div class="ticks mono" aria-hidden="true"><span>0</span><span>1.000</span><span>2.000</span><span>3.000</span></div>

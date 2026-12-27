@@ -76,7 +76,7 @@ class ProfileController extends Controller
 
         return response()->streamDownload(function () use ($logs): void {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Tanggal', 'Olahraga', 'Durasi (mnt)', 'RPE', 'Tidur', 'Beban (AU)', 'Catatan']);
+            fputcsv($out, ['Tanggal', 'Olahraga', 'Durasi (mnt)', 'Intensitas', 'Tidur', 'Beban (poin)', 'Catatan']);
 
             foreach ($logs as $log) {
                 fputcsv($out, [

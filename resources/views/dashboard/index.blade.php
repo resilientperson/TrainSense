@@ -268,14 +268,14 @@
       <h3 class="card-title">Beban Latihan 7 Hari</h3>
       <span class="info-tip">
         <button type="button" class="info-tip-btn" aria-expanded="false" aria-controls="tip-load" aria-label="Penjelasan Beban Latihan 7 Hari">?</button>
-        <span class="info-tip-pop" id="tip-load" role="tooltip" hidden>Total poin beban (durasi × intensitas) semua latihanmu selama 7 hari terakhir dalam satuan AU.</span>
+        <span class="info-tip-pop" id="tip-load" role="tooltip" hidden>Total poin beban (durasi × intensitas) semua latihanmu selama 7 hari terakhir.</span>
       </span>
     </div>
     <div class="metric-value">
       <b class="mono">{{ number_format($rec->acute_load_7d, 0, ',', '.') }}</b>
-      <small class="mono">AU</small>
+      <small class="mono">poin</small>
     </div>
-    <p>Rentang {{ strtolower($user->level) }}: <span class="mono">{{ number_format($levelRange[0], 0, ',', '.') }}–{{ number_format($levelRange[1], 0, ',', '.') }}</span> AU</p>
+    <p>Rentang {{ strtolower($user->level) }}: <span class="mono">{{ number_format($levelRange[0], 0, ',', '.') }}–{{ number_format($levelRange[1], 0, ',', '.') }}</span> poin</p>
   </article>
   <article class="card card-interactive metric reveal" style="animation-delay:.15s">
     <div class="metric-head">
@@ -335,11 +335,11 @@
     <div class="card-head" style="align-items:center">
       <div>
         <h3 id="chart-title">Tren Beban Latihan</h3>
-        <span class="muted" id="chartSubtitle" style="font-size:13px">{{ $weekRangeLabel }} · poin beban (AU)</span>
+        <span class="muted" id="chartSubtitle" style="font-size:13px">{{ $weekRangeLabel }} · poin beban</span>
       </div>
       <div class="chart-tabs" role="group" aria-label="Pilih rentang grafik">
-        <button type="button" data-chart-tab="7d" data-subtitle="{{ $weekRangeLabel }} · poin beban (AU)" aria-pressed="true">7 Hari</button>
-        <button type="button" data-chart-tab="28d" data-subtitle="{{ $monthRangeLabel }} · total mingguan (AU)" aria-pressed="false">28 Hari</button>
+        <button type="button" data-chart-tab="7d" data-subtitle="{{ $weekRangeLabel }} · poin beban" aria-pressed="true">7 Hari</button>
+        <button type="button" data-chart-tab="28d" data-subtitle="{{ $monthRangeLabel }} · total mingguan (poin)" aria-pressed="false">28 Hari</button>
       </div>
     </div>
 
@@ -439,7 +439,7 @@
                 class="icon-btn"
                 type="button"
                 data-delete-url="{{ route('workouts.destroy', $s) }}"
-                data-delete-label="{{ $s->sport_type }} pada {{ $s->workout_date->locale('id')->translatedFormat('j M Y') }} ({{ number_format($s->session_load, 0, ',', '.') }} AU)"
+                data-delete-label="{{ $s->sport_type }} pada {{ $s->workout_date->locale('id')->translatedFormat('j M Y') }} ({{ number_format($s->session_load, 0, ',', '.') }} poin)"
                 aria-label="Hapus sesi {{ $s->sport_type }} {{ $s->workout_date->toDateString() }}"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
@@ -472,7 +472,7 @@
           <div><span>Durasi</span><b class="mono">{{ $s->duration_min }} mnt</b></div>
           <div><span>Intensitas</span><b class="mono">{{ $s->rpe }}/10</b></div>
           <div><span>Tidur</span><b class="mono">{{ $s->sleep_quality }}/10</b></div>
-          <div><span>Beban</span><b class="mono">{{ number_format($s->session_load, 0, ',', '.') }} AU</b></div>
+          <div><span>Beban</span><b class="mono">{{ number_format($s->session_load, 0, ',', '.') }} poin</b></div>
         </div>
         <div class="history-card-actions">
           <a class="btn btn-ghost btn-sm" href="{{ route('workouts.edit', $s) }}">Edit</a>
@@ -480,7 +480,7 @@
             type="button"
             class="btn btn-danger btn-sm"
             data-delete-url="{{ route('workouts.destroy', $s) }}"
-            data-delete-label="{{ $s->sport_type }} pada {{ $s->workout_date->locale('id')->translatedFormat('j M Y') }} ({{ number_format($s->session_load, 0, ',', '.') }} AU)"
+            data-delete-label="{{ $s->sport_type }} pada {{ $s->workout_date->locale('id')->translatedFormat('j M Y') }} ({{ number_format($s->session_load, 0, ',', '.') }} poin)"
           >Hapus</button>
         </div>
       </article>
@@ -590,7 +590,7 @@
       data: {
         labels: payload.d7.labels,
         datasets: [{
-          label: 'Beban Latihan (AU)',
+          label: 'Beban Latihan (poin)',
           data: payload.d7.values,
           backgroundColor: makeColors(payload.d7.values.length),
           borderRadius: 6,
@@ -604,7 +604,7 @@
           legend: { display: false },
           tooltip: {
             callbacks: {
-              label: (ctx) => `${Number(ctx.parsed.y).toLocaleString('id-ID')} AU`,
+              label: (ctx) => `${Number(ctx.parsed.y).toLocaleString('id-ID')} poin`,
             },
           },
         },

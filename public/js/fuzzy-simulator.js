@@ -24,7 +24,7 @@
   const todayScore = Number(BOOT.initialResult.readiness_score || 0);
 
   const VARS = [
-    { key: 'load', muKey: 'load', name: 'Beban 7 Hari', unit: 'AU', fmt: (v) => Math.round(v).toLocaleString('id-ID') },
+    { key: 'load', muKey: 'load', name: 'Beban 7 Hari', unit: 'poin', fmt: (v) => Math.round(v).toLocaleString('id-ID') },
     { key: 'acwr', muKey: 'acwr', name: 'Rasio Beban', unit: '', fmt: (v) => Number(v).toFixed(2) },
     { key: 'fat', muKey: 'fatigue', name: 'Kelelahan', unit: '/10', fmt: (v) => Number(v).toFixed(1) },
   ];

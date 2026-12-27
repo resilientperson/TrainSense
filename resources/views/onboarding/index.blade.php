@@ -83,15 +83,15 @@
       <div class="levels" role="radiogroup" aria-label="Level kebugaran">
         <label class="lvl">
           <input type="radio" name="level" value="Pemula" {{ $selectedLevel === 'Pemula' ? 'checked' : '' }} />
-          <span><strong>Pemula</strong><small>Rutin &lt; 6 bulan, 1–3 sesi/minggu</small><em>600–1.200 AU</em></span>
+          <span><strong>Pemula</strong><small>Rutin &lt; 6 bulan, 1–3 sesi/minggu</small><em>600–1.200 poin</em></span>
         </label>
         <label class="lvl">
           <input type="radio" name="level" value="Menengah" {{ $selectedLevel === 'Menengah' ? 'checked' : '' }} />
-          <span><strong>Menengah</strong><small>Rutin 6–24 bulan, 3–5 sesi/minggu</small><em>1.200–1.800 AU</em></span>
+          <span><strong>Menengah</strong><small>Rutin 6–24 bulan, 3–5 sesi/minggu</small><em>1.200–1.800 poin</em></span>
         </label>
         <label class="lvl">
           <input type="radio" name="level" value="Lanjut" {{ $selectedLevel === 'Lanjut' ? 'checked' : '' }} />
-          <span><strong>Lanjut</strong><small>Rutin &gt; 2 tahun, 5+ sesi/minggu</small><em>1.800–2.600 AU</em></span>
+          <span><strong>Lanjut</strong><small>Rutin &gt; 2 tahun, 5+ sesi/minggu</small><em>1.800–2.600 poin</em></span>
         </label>
       </div>
       @error('level') <span class="error" style="margin-top:6px">{{ $message }}</span> @enderror
