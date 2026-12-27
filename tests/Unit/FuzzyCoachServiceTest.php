@@ -64,4 +64,27 @@ class FuzzyCoachServiceTest extends TestCase
         $this->assertSame('danger', $res['safety_flags']['acwr_status']);
         $this->assertContains($res['zone'], ['ISTIRAHAT', 'EASY']);
     }
+
+    public function test_safety_guardrail_downgrades_zone_on_poor_sleep_and_heavy_streak(): void
+    {
+        // Kondisi normal biasanya menghasilkan NORMAL, tetapi tidur buruk 2 sesi menurunkan ke EASY
+        $sleepGuard = $this->service->evaluate(1200, 1.02, 4.0, 'Menengah', [
+            'poor_sleep_streak' => true,
+        ], 'Lari');
+
+        $this->assertTrue($sleepGuard['safety_flags']['poor_sleep_streak']);
+        $this->assertTrue($sleepGuard['safety_flags']['override_applied']);
+        $this->assertSame('EASY', $sleepGuard['zone']);
+        $this->assertStringContainsString('Lari', $sleepGuard['prescription_text']);
+
+        // 3 sesi berat beruntun menurunkan zona ke EASY
+        $heavyGuard = $this->service->evaluate(1200, 1.02, 4.0, 'Menengah', [
+            'heavy_rpe_streak' => true,
+        ], 'Gym');
+
+        $this->assertTrue($heavyGuard['safety_flags']['heavy_rpe_streak']);
+        $this->assertTrue($heavyGuard['safety_flags']['override_applied']);
+        $this->assertSame('EASY', $heavyGuard['zone']);
+        $this->assertStringContainsString('Gym', $heavyGuard['prescription_text']);
+    }
 }

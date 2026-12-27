@@ -57,6 +57,32 @@ class DashboardController extends Controller
 
         $chartMax = max(600, (int) (ceil($maxVal / 200) * 200));
 
+        // Tren 28 hari terakhir (dikelompokkan per 7 hari = 4 minggu)
+        $start28d = $today->copy()->subDays(27);
+        $logs28d = $user->workoutLogs()
+            ->whereDate('workout_date', '>=', $start28d->toDateString())
+            ->whereDate('workout_date', '<=', $today->toDateString())
+            ->get();
+
+        $monthBars = [];
+        $maxWeekVal = 0;
+        for ($w = 3; $w >= 0; $w--) {
+            $wEnd = $today->copy()->subDays($w * 7);
+            $wStart = $wEnd->copy()->subDays(6);
+            $val = (int) $logs28d->filter(
+                fn ($l) => $l->workout_date->between($wStart, $wEnd)
+            )->sum('session_load');
+            if ($val > $maxWeekVal) {
+                $maxWeekVal = $val;
+            }
+            $monthBars[] = [
+                'label' => $w === 0 ? 'Minggu Ini' : $wStart->copy()->locale('id')->translatedFormat('j M'),
+                'value' => $val,
+                'current' => $w === 0,
+            ];
+        }
+        $monthChartMax = max(2000, (int) (ceil($maxWeekVal / 500) * 500));
+
         $sessions = $user->workoutLogs()
             ->orderByDesc('workout_date')
             ->orderByDesc('id')
@@ -82,6 +108,9 @@ class DashboardController extends Controller
             'rec' => $recommendation,
             'weekBars' => $weekBars,
             'chartMax' => $chartMax,
+            'monthBars' => $monthBars,
+            'monthChartMax' => $monthChartMax,
+            'monthRangeLabel' => $start28d->copy()->locale('id')->translatedFormat('j M') . '–' . $today->copy()->locale('id')->translatedFormat('j M Y'),
             'sessions' => $sessions,
             'latestLog' => $latestLog,
             'levelRange' => $levelRange,

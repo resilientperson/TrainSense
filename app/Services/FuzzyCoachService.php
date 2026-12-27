@@ -55,6 +55,7 @@ class FuzzyCoachService
         float $fatigueIndex,
         string $level = 'Menengah',
         array $safetyFlags = [],
+        ?string $lastSport = null,
     ): array {
         [$lo, $hi] = $this->getLevelRange($level);
 
@@ -145,7 +146,8 @@ class FuzzyCoachService
             $acwr,
             $acwrDanger,
             $poorSleepStreak,
-            $heavyStreak
+            $heavyStreak,
+            $lastSport
         );
 
         usort($activeRules, fn (array $a, array $b) => $b['alpha'] <=> $a['alpha']);
@@ -251,7 +253,8 @@ class FuzzyCoachService
             [
                 'poor_sleep_streak' => $poorSleepStreak,
                 'heavy_rpe_streak' => $heavyRpeStreak,
-            ]
+            ],
+            $latestLog?->sport_type
         );
 
         $payload = [
@@ -349,27 +352,29 @@ class FuzzyCoachService
         bool $acwrDanger,
         bool $poorSleepStreak,
         bool $heavyStreak,
+        ?string $lastSport = null,
     ): string {
         $fmtLoad = number_format($acuteLoad7d, 0, ',', '.');
         $fmtAcwr = number_format($acwr, 2, '.', '');
+        $sportLead = $lastSport ? "Pasca sesi {$lastSport} terakhir, " : '';
 
         if ($acwrDanger) {
-            return "Lonjakan beban terlalu tinggi terdeteksi (rasio {$fmtAcwr}, beban 7 hari {$fmtLoad} AU). Ambil istirahat total besok, prioritaskan tidur 8 jam, hidrasi, dan peregangan ringan untuk mencegah cedera.";
+            return "{$sportLead}lonjakan beban terlalu tinggi terdeteksi (rasio {$fmtAcwr}, beban 7 hari {$fmtLoad} AU). Ambil istirahat total besok, prioritaskan tidur 8 jam, hidrasi, dan peregangan ringan untuk mencegah cedera.";
         }
 
         if ($poorSleepStreak) {
-            return "Kualitas tidur kurang baik dalam 2 sesi terakhir (beban 7 hari {$fmtLoad} AU). Turunkan intensitas menjadi pemulihan aktif 20–25 menit dengan usaha ringan (skala 1–4) dan fokus memperbaiki tidur.";
+            return "{$sportLead}kualitas tidur kurang baik dalam 2 sesi terakhir (beban 7 hari {$fmtLoad} AU). Turunkan intensitas menjadi pemulihan aktif 20–25 menit dengan usaha ringan (skala 1–4) dan fokus memperbaiki tidur.";
         }
 
         if ($heavyStreak) {
-            return "Tercatat 3 sesi latihan berat beruntun. Besok jadwalkan pemulihan aktif 25 menit seperti jalan santai atau peregangan ringan (skala 1–4) agar otot pulih optimal.";
+            return "{$sportLead}tercatat 3 sesi latihan berat beruntun. Besok jadwalkan pemulihan aktif 25 menit seperti jalan santai atau peregangan ringan (skala 1–4) agar otot pulih optimal.";
         }
 
         return match ($zone) {
-            'ISTIRAHAT' => "Tubuh butuh pemulihan penuh (beban 7 hari {$fmtLoad} AU, rasio {$fmtAcwr}). Hindari latihan berat, prioritaskan tidur 8 jam, hidrasi, dan peregangan ringan bila perlu.",
-            'EASY' => "Beban 7 hari cukup padat ({$fmtLoad} AU). Lakukan pemulihan aktif 25–30 menit seperti jalan santai atau stretching dengan usaha ringan (skala 1–4).",
-            'NORMAL' => "Kondisi tubuh stabil (beban 7 hari {$fmtLoad} AU). Cocok untuk sesi latihan normal 45–60 menit dengan usaha sedang (skala 5–7). Tetap jaga pemanasan.",
-            'INTENSIF' => "Kesiapan tubuh tinggi (beban 7 hari {$fmtLoad} AU). Cocok untuk sesi interval atau latihan intensif (skala 8) selama beban mingguan tetap terkendali.",
+            'ISTIRAHAT' => "{$sportLead}tubuh butuh pemulihan penuh (beban 7 hari {$fmtLoad} AU, rasio {$fmtAcwr}). Hindari latihan berat, prioritaskan tidur 8 jam, hidrasi, dan peregangan ringan bila perlu.",
+            'EASY' => "{$sportLead}beban 7 hari cukup padat ({$fmtLoad} AU). Besok lakukan pemulihan aktif 25–30 menit seperti jalan santai atau stretching dengan usaha ringan (skala 1–4).",
+            'NORMAL' => "{$sportLead}kondisi tubuh stabil (beban 7 hari {$fmtLoad} AU). Cocok untuk sesi latihan normal 45–60 menit dengan usaha sedang (skala 5–7). Tetap jaga pemanasan.",
+            'INTENSIF' => "{$sportLead}kesiapan tubuh tinggi (beban 7 hari {$fmtLoad} AU). Cocok untuk sesi interval atau latihan intensif (skala 8) selama beban mingguan tetap terkendali.",
             default => "Pertahankan pola latihan seimbang dengan pemanasan dan pemulihan yang cukup.",
         };
     }

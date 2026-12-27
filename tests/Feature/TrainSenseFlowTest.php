@@ -161,4 +161,35 @@ class TrainSenseFlowTest extends TestCase
         $this->assertSame(0, $user->workoutLogs()->count());
         $this->assertSame(0, $user->latestRecommendation()->first()->acute_load_7d);
     }
+
+    public function test_poor_sleep_two_consecutive_sessions_triggers_safety_guardrail(): void
+    {
+        $user = User::factory()->create([
+            'onboarding_completed' => true,
+            'level' => 'Menengah',
+        ]);
+
+        $today = Carbon::today('Asia/Jakarta');
+
+        $this->actingAs($user)->post('/catat-latihan', [
+            'sport_type' => 'Lari',
+            'workout_date' => $today->copy()->subDay()->toDateString(),
+            'duration_min' => 30,
+            'rpe' => 5,
+            'sleep_quality' => 3,
+        ])->assertRedirect(route('workouts.create'));
+
+        $this->actingAs($user)->post('/catat-latihan', [
+            'sport_type' => 'Gym',
+            'workout_date' => $today->toDateString(),
+            'duration_min' => 30,
+            'rpe' => 5,
+            'sleep_quality' => 4,
+        ])->assertRedirect(route('workouts.create'));
+
+        $rec = $user->latestRecommendation()->first();
+        $this->assertTrue($rec->fuzzy_trace_json['safety_flags']['poor_sleep_streak']);
+        $this->assertStringContainsString('Gym', $rec->prescription_text);
+        $this->assertStringContainsString('tidur', strtolower($rec->prescription_text));
+    }
 }

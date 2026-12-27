@@ -52,6 +52,12 @@
   .x-axis { display: flex; justify-content: space-around; gap: 8px; height: 24px; align-items: flex-end; font-size: 12px; color: var(--muted); }
   .x-axis span { flex: 1; text-align: center; max-width: 56px; }
   .x-axis span.today { color: var(--primary); font-weight: 600; }
+  .chart-tabs { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; padding: 2px; background: #F8FAFC; gap: 2px; }
+  .chart-tabs button { font: inherit; font-size: 12px; font-weight: 500; padding: 4px 10px; border: none; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
+  .chart-tabs button[aria-pressed="true"] { background: var(--card); color: var(--primary); font-weight: 600; box-shadow: 0 1px 2px rgba(15,23,42,.08); }
+  .chart-panel[hidden] { display: none; }
+  .bar-col.wide { max-width: 88px; }
+  .x-axis span.wide { max-width: 88px; }
 
   .checklist { list-style: none; display: flex; flex-direction: column; }
   .checklist li { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
@@ -190,11 +196,18 @@
 
 <section class="split">
   <article class="card reveal" style="animation-delay:.25s" aria-labelledby="chart-title">
-    <div class="card-head">
-      <h3 id="chart-title">Tren Beban Latihan 7 Hari Terakhir</h3>
-      <span class="muted" style="font-size:13px">{{ $weekRangeLabel }} · poin beban (AU)</span>
+    <div class="card-head" style="align-items:center">
+      <div>
+        <h3 id="chart-title">Tren Beban Latihan</h3>
+        <span class="muted" id="chartSubtitle" style="font-size:13px">{{ $weekRangeLabel }} · poin beban (AU)</span>
+      </div>
+      <div class="chart-tabs" role="group" aria-label="Pilih rentang grafik">
+        <button type="button" data-chart-tab="7d" data-subtitle="{{ $weekRangeLabel }} · poin beban (AU)" aria-pressed="true">7 Hari</button>
+        <button type="button" data-chart-tab="28d" data-subtitle="{{ $monthRangeLabel }} · total mingguan (AU)" aria-pressed="false">28 Hari</button>
+      </div>
     </div>
-    <div class="chart" role="img" aria-label="Diagram batang beban latihan 7 hari terakhir">
+
+    <div class="chart chart-panel" id="chart-7d" role="img" aria-label="Diagram batang beban latihan 7 hari terakhir">
       <div class="y-axis mono" aria-hidden="true">
         <span>{{ $chartMax }}</span>
         <span>{{ (int) ($chartMax * 0.75) }}</span>
@@ -215,6 +228,32 @@
         <div class="x-axis">
           @foreach ($weekBars as $bar)
             <span class="{{ $bar['today'] ? 'today' : '' }}">{{ $bar['day'] }}</span>
+          @endforeach
+        </div>
+      </div>
+    </div>
+
+    <div class="chart chart-panel" id="chart-28d" hidden role="img" aria-label="Diagram batang beban latihan mingguan 28 hari terakhir">
+      <div class="y-axis mono" aria-hidden="true">
+        <span>{{ $monthChartMax }}</span>
+        <span>{{ (int) ($monthChartMax * 0.75) }}</span>
+        <span>{{ (int) ($monthChartMax * 0.5) }}</span>
+        <span>{{ (int) ($monthChartMax * 0.25) }}</span>
+        <span>0</span>
+      </div>
+      <div class="plot" aria-hidden="true">
+        <div class="grid-lines"><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="bars">
+          @foreach ($monthBars as $idx => $bar)
+            <div class="bar-col wide{{ $bar['current'] ? ' today' : '' }}">
+              <span class="val mono">{{ $bar['value'] ? number_format($bar['value'], 0, ',', '.') : '–' }}</span>
+              <div class="bar{{ $bar['value'] ? '' : ' zero' }}" style="height:{{ $bar['value'] ? ($bar['value'] / $monthChartMax) * 100 : 0 }}%;animation-delay:{{ 0.1 + $idx * 0.06 }}s"></div>
+            </div>
+          @endforeach
+        </div>
+        <div class="x-axis">
+          @foreach ($monthBars as $bar)
+            <span class="wide{{ $bar['current'] ? ' today' : '' }}">{{ $bar['label'] }}</span>
           @endforeach
         </div>
       </div>
@@ -335,4 +374,21 @@
     </div>
   @endif
 </section>
+@push('scripts')
+<script>
+  (() => {
+    const btns = document.querySelectorAll('[data-chart-tab]');
+    const sub = document.getElementById('chartSubtitle');
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.chartTab;
+        btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        document.getElementById('chart-7d').hidden = target !== '7d';
+        document.getElementById('chart-28d').hidden = target !== '28d';
+        if (sub && btn.dataset.subtitle) sub.textContent = btn.dataset.subtitle;
+      });
+    });
+  })();
+</script>
+@endpush
 </x-layouts.app>
