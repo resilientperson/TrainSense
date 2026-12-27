@@ -19,7 +19,7 @@ class OnboardingRequest extends FormRequest
             'dob' => ['required', 'date', 'before:today'],
             'sex' => ['required', Rule::in(['L', 'P'])],
             'weight_kg' => ['required', 'numeric', 'min:30', 'max:200'],
-            'height_cm' => ['required', 'integer', 'min:120', 'max:230'],
+            'height_cm' => ['required', 'numeric', 'min:120', 'max:230'],
             'rhr' => ['nullable', 'integer', 'min:30', 'max:110'],
             'level' => ['required', Rule::in(['Pemula', 'Menengah', 'Lanjut'])],
             'sports' => ['required', 'array', 'min:1'],

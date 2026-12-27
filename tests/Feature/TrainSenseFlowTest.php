@@ -604,4 +604,127 @@ class TrainSenseFlowTest extends TestCase
         $content = $res->streamedContent();
         $this->assertStringContainsString("'=CMD", $content);
     }
+
+    public function test_new_user_with_zero_sessions_shows_belum_cukup_data_not_intensif(): void
+    {
+        $user = User::factory()->create([
+            'onboarding_completed' => true,
+            'level' => 'Pemula',
+        ]);
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Belum cukup data')
+            ->assertDontSee('ZONA INTENSIF');
+
+        $rec = $user->latestRecommendation()->first();
+        $this->assertTrue($rec->fuzzy_trace_json['safety_flags']['no_data']);
+        $this->assertSame('EASY', $rec->zone);
+    }
+
+    public function test_long_break_over_14_days_caps_zone_to_easy(): void
+    {
+        $user = User::factory()->create([
+            'onboarding_completed' => true,
+            'level' => 'Pemula',
+        ]);
+        $today = Carbon::today('Asia/Jakarta');
+
+        WorkoutLog::create([
+            'user_id' => $user->id,
+            'workout_date' => $today->copy()->subDays(25)->toDateString(),
+            'sport_type' => 'Lari',
+            'duration_min' => 30,
+            'rpe' => 6,
+            'sleep_quality' => 7,
+        ]);
+
+        $rec = app(\App\Services\FuzzyCoachService::class)->recalculateForUser($user, $today);
+        $this->assertTrue($rec->fuzzy_trace_json['safety_flags']['long_break']);
+        $this->assertSame('EASY', $rec->zone);
+        $this->assertStringContainsString('25 hari', $rec->prescription_text);
+    }
+
+    public function test_daily_duration_weighted_fatigue_and_rest_day_decay(): void
+    {
+        $user = User::factory()->create([
+            'onboarding_completed' => true,
+            'level' => 'Menengah',
+        ]);
+        $today = Carbon::today('Asia/Jakarta');
+        $service = app(\App\Services\FuzzyCoachService::class);
+
+        // Lari 90 mnt RPE 10 + jalan 10 mnt RPE 1 di hari sama (tidur 7)
+        // weightedRpe = (900 + 10) / 100 = 9.1 => fatigue = 0.6*9.1 + 0.4*3 = 6.66 => 6.7
+        WorkoutLog::create([
+            'user_id' => $user->id,
+            'workout_date' => $today->toDateString(),
+            'sport_type' => 'Lari',
+            'duration_min' => 90,
+            'rpe' => 10,
+            'sleep_quality' => 7,
+        ]);
+        WorkoutLog::create([
+            'user_id' => $user->id,
+            'workout_date' => $today->toDateString(),
+            'sport_type' => 'Lainnya',
+            'duration_min' => 10,
+            'rpe' => 1,
+            'sleep_quality' => 7,
+        ]);
+
+        $recSameDay = $service->recalculateForUser($user, $today);
+        $this->assertSame(6.7, $recSameDay->fatigue_index);
+
+        // Setelah istirahat 6 hari penuh, kelelahan meluruh (tidak tetap tinggi)
+        $user->workoutLogs()->delete();
+        WorkoutLog::create([
+            'user_id' => $user->id,
+            'workout_date' => $today->copy()->subDays(6)->toDateString(),
+            'sport_type' => 'Lari',
+            'duration_min' => 60,
+            'rpe' => 9,
+            'sleep_quality' => 5,
+        ]); // base = 0.6*9 + 0.4*5 = 7.4; rest 6 hari => max(2.0, 7.4 - 6.0) = 2.0
+
+        $recAfterRest = $service->recalculateForUser($user, $today);
+        $this->assertSame(2.0, $recAfterRest->fatigue_index);
+    }
+
+    public function test_recalculate_upsert_is_idempotent_and_decimal_height_accepted(): void
+    {
+        $user = User::factory()->create(['onboarding_completed' => false]);
+
+        // Tinggi badan desimal 165.5 diterima tanpa error validation.integer
+        $this->actingAs($user)->post('/onboarding', [
+            'dob' => '2000-03-15',
+            'sex' => 'P',
+            'weight_kg' => 54.5,
+            'height_cm' => 165.5,
+            'rhr' => '',
+            'level' => 'Pemula',
+            'sports' => ['Lari'],
+            'weekly_target' => 3,
+            'goal' => 'Menjaga kebugaran',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->assertSame(165.5, $user->fresh()->height_cm);
+
+        // Panggil recalculate berkali-kali pada hari sama -> tetap 1 row tanpa error duplicate
+        $service = app(\App\Services\FuzzyCoachService::class);
+        $service->recalculateForUser($user);
+        $service->recalculateForUser($user);
+        $this->assertSame(1, $user->coachingRecommendations()->count());
+    }
+
+    public function test_forgot_password_does_not_leak_unregistered_email(): void
+    {
+        $res = $this->post(route('password.email'), [
+            'email' => 'tidak.terdaftar@example.com',
+        ]);
+
+        $res->assertSessionHas('status');
+        $res->assertSessionDoesntHaveErrors();
+        $this->assertStringNotContainsString('laravel.log', (string) session('status'));
+    }
 }

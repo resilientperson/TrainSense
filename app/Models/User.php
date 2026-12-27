@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\ResetPasswordIdNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -20,7 +21,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $dob
  * @property string $sex
  * @property float|null $weight_kg
- * @property int|null $height_cm
+ * @property float|null $height_cm
  * @property int|null $rhr
  * @property array<int, string>|null $sports_json
  * @property int $weekly_target
@@ -69,7 +70,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'dob' => 'date',
             'weight_kg' => 'float',
-            'height_cm' => 'integer',
+            'height_cm' => 'float',
             'rhr' => 'integer',
             'sports_json' => 'array',
             'weekly_target' => 'integer',
@@ -127,5 +128,10 @@ class User extends Authenticatable
     public function getPreferencesAttribute(): array
     {
         return array_merge(self::DEFAULT_PREFERENCES, $this->preferences_json ?? []);
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetPasswordIdNotification($token));
     }
 }

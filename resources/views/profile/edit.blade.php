@@ -135,7 +135,7 @@
         </div>
         <div class="field">
           <label for="height_cm">Tinggi badan</label>
-          <div class="input-unit"><input class="input @error('height_cm') is-invalid @enderror" id="height_cm" name="height_cm" type="number" inputmode="numeric" min="120" max="230" step="1" value="{{ old('height_cm', $user->height_cm ?? 172) }}" /><span>cm</span></div>
+          <div class="input-unit"><input class="input @error('height_cm') is-invalid @enderror" id="height_cm" name="height_cm" type="number" inputmode="decimal" min="120" max="230" step="0.1" value="{{ old('height_cm', $user->height_cm ?? 172) }}" /><span>cm</span></div>
           <span class="error" id="height-err" role="alert">@error('height_cm'){{ $message }}@enderror</span>
         </div>
         <div class="field">

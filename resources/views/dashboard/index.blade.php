@@ -108,7 +108,8 @@
 @endpush
 
 @php
-  $zoneTone = match ($rec->zone) {
+  $noData = (bool) ($safety['no_data'] ?? ($rec->fuzzy_trace_json['inputs']['no_data'] ?? false));
+  $zoneTone = $noData ? 'primary' : match ($rec->zone) {
       'ISTIRAHAT' => 'danger',
       'EASY' => 'warn',
       'NORMAL' => 'safe',
@@ -151,13 +152,21 @@
 <section class="card hero reveal" style="animation-delay:.05s" aria-labelledby="hero-title">
   <div class="hero-score">
     <span class="card-title">Skor Kesiapan</span>
-    <div class="score mono" aria-label="Skor kesiapan {{ number_format($rec->readiness_score, 1) }} dari 100">
-      <b>{{ number_format($rec->readiness_score, 1) }}</b><span>/ 100</span>
-    </div>
-    <div class="meter meter-{{ $zoneTone }}" role="presentation">
-      <i style="width: {{ min(100, max(0, $rec->readiness_score)) }}%"></i>
-    </div>
-    <span class="badge {{ $rec->zone_badge_class }}">{{ $rec->zone_label }}</span>
+    @if ($noData)
+      <div class="score" aria-label="Belum cukup data">
+        <b style="font-size:28px;line-height:1.2">Belum cukup data</b>
+      </div>
+      <div class="meter meter-primary" role="presentation"><i style="width: 0%"></i></div>
+      <span class="badge badge-primary">BELUM CUKUP DATA</span>
+    @else
+      <div class="score mono" aria-label="Skor kesiapan {{ number_format($rec->readiness_score, 1) }} dari 100">
+        <b>{{ number_format($rec->readiness_score, 1) }}</b><span>/ 100</span>
+      </div>
+      <div class="meter meter-{{ $zoneTone }}" role="presentation">
+        <i style="width: {{ min(100, max(0, $rec->readiness_score)) }}%"></i>
+      </div>
+      <span class="badge {{ $rec->zone_badge_class }}">{{ $rec->zone_label }}</span>
+    @endif
   </div>
   <div class="hero-reco">
     <h2 id="hero-title">Kesiapan Tubuh &amp; Saran Besok</h2>

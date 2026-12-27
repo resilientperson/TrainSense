@@ -113,15 +113,12 @@ class AuthController extends Controller
             ]
         );
 
-        $status = Password::sendResetLink($request->only('email'));
+        Password::sendResetLink($request->only('email'));
 
-        if ($status === Password::RESET_LINK_SENT) {
-            return back()->with('status', 'Tautan atur ulang kata sandi telah dikirim (untuk lokal, cek file storage/logs/laravel.log).');
-        }
-
-        return back()
-            ->withErrors(['email' => 'Email tidak ditemukan atau tautan baru saja diminta.'])
-            ->onlyInput('email');
+        return back()->with(
+            'status',
+            'Jika email terdaftar, tautan atur ulang kata sandi telah dikirim ke kotak masukmu.'
+        );
     }
 
     public function showResetPassword(Request $request, string $token): View
