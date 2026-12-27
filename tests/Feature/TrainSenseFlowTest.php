@@ -883,4 +883,20 @@ class TrainSenseFlowTest extends TestCase
         $blocked->assertSessionHasErrors('email');
         $this->assertStringContainsString('Terlalu banyak pendaftaran', session('errors')->first('email'));
     }
+
+    public function test_security_headers_are_present_on_web_responses(): void
+    {
+        $res = $this->get('/');
+        $res->assertOk();
+        $res->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+        $res->assertHeader('X-Content-Type-Options', 'nosniff');
+        $res->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $res->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+        $res->assertHeaderMissing('Strict-Transport-Security');
+
+        // Saat diakses melalui HTTPS, HSTS wajib dikirim
+        $httpsRes = $this->get('https://localhost/');
+        $httpsRes->assertOk();
+        $httpsRes->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
 }
