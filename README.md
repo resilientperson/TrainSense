@@ -1,58 +1,76 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# TrainSense
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**TrainSense** adalah aplikasi web **Asisten Pelatih Pribadi berbasis AI** (Single-User) untuk membantu memantau beban latihan multi-olahraga (*Lari, Gym, Sepeda, Renang, Futsal, Lainnya*), memantau rasio lonjakan beban (ACWR), dan memberikan rekomendasi latihan adaptif menggunakan **Fuzzy Logic Metode Tsukamoto** (100% Pure PHP, tanpa server Python).
 
-## About Laravel
+> **Catatan Penting:** TrainSense **bukan saran medis**. Indikator rasio beban (ACWR) dan skor kesiapan hanya bertujuan membantu memantau beban latihan secara terukur, bukan diagnosis medis atau jaminan bebas cedera.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Fitur Utama
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Pengaturan Awal Otomatis (`/onboarding`)**: Menyesuaikan rentang beban mingguan awal berdasarkan level kebugaran (`Pemula`, `Menengah`, `Lanjut`), tujuan latihan, dan target sesi mingguan.
+- **Pelacakan Multi-Olahraga (`/catat-latihan` & Edit Sesi)**: Standarisasi beban menggunakan *Session-RPE* (`Durasi × Intensitas = AU`) dengan pratinjau server real-time (termasuk untuk tanggal lampau).
+- **Otak AI Pure PHP (`App\Services\FuzzyCoachService`)**:
+  - 3 input: **Beban 7 Hari**, **ACWR** (dengan proteksi data `< 21 hari` memakai nilai netral `1.0`), dan **Tingkat Kelelahan** (`0.6 × RPE + 0.4 × (10 − Tidur)`).
+  - **27 aturan IF–THEN Fuzzy Tsukamoto** + defuzzifikasi rata-rata terbobot.
+  - **Aturan Pengaman Berbasis Hari Kalender**: ACWR `> 1.5` → `ISTIRAHAT`; tidur `<= 4` selama 2 hari kalender berturut-turut atau intensitas `>= 8` selama 3 hari kalender berturut-turut → batas zona paling tinggi `EASY`.
+  - **Penyesuaian Rentang Otomatis (`>= 28 hari`)**: Menggeser rentang beban normal hingga ±20% (lebar tetap) jika rata-rata beban 28 hari berada di luar rentang level.
+- **Dashboard AI (`/dashboard`)**: Skor kesiapan, resep latihan kontekstual, grafik tren **7 Hari & 28 Hari (Chart.js)**, riwayat latihan responsif (tabel di desktop, kartu di HP).
+- **Analisis & Simulasi (`/simulasi-fuzzy`)**: Simulator *What-If* berbasis server + panel rincian 27 aturan yang bisa dibuka/tutup.
+- **Pengaturan Profil (`/profil`)**: Kelola profil, unduh riwayat ke CSV (dengan proteksi CSV injection), dan atur ulang data.
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Prasyarat
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- PHP `>= 8.3`
+- Composer
+- MySQL / MariaDB (mis. XAMPP)
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+---
 
-## Agentic Development
+## Cara Instalasi Lokal
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+1. Masuk ke direktori proyek dan install dependensi:
+   ```bash
+   cd trainsense
+   composer install
+   ```
+2. Salin file lingkungan dan buat application key:
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+3. Buat database MySQL/MariaDB bernama `trainsense_db`, lalu sesuaikan kredensial `DB_*` di `.env` jika perlu (default XAMPP: `127.0.0.1`, port `3306`, user `root`, password kosong).
+4. Jalankan migrasi dan seeder akun demo:
+   ```bash
+   php artisan migrate
+   php artisan db:seed
+   ```
+5. Jalankan server lokal:
+   ```bash
+   php artisan serve
+   ```
+   Buka `http://127.0.0.1:8000` di browser.
+
+---
+
+## Akun Demo
+
+Tersedia tombol masuk cepat **Akun Demo** di halaman awal dan login (aktif saat `DEMO_LOGIN_ENABLED=true` di `.env`), atau masuk manual dengan:
+
+- **Email**: `raka.pratama@mail.com`
+- **Kata Sandi**: `password`
+- **Profil**: Raka Pratama (Level Menengah, 14 sesi latihan selama 28 hari terakhir → Beban 7 Hari `1.560 AU`, ACWR `1.28`, Kelelahan `7.0`, Skor Kesiapan **`48.9`** / `ZONA EASY`).
+
+Untuk reset kata sandi secara lokal (`MAIL_MAILER=log`), tautan reset tercatat otomatis di `storage/logs/laravel.log`.
+
+---
+
+## Menjalankan Pengujian
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php artisan test
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Pengujian mencakup unit test `FuzzyCoachServiceTest` (akurasi skor `48.9`, 4 zona, scaling level, aturan pengaman, penyesuaian rentang otomatis) dan feature test `TrainSenseFlowTest` (alur autentikasi, throttle login, lupa kata sandi, onboarding, CRUD latihan, pratinjau & simulasi server, ekspor CSV aman, dan reset data).

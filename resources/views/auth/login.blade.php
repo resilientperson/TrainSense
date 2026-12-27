@@ -22,7 +22,10 @@
       </div>
 
       <div class="field">
-        <label for="password">Kata Sandi</label>
+        <label for="password">
+          <span>Kata Sandi</span>
+          <a href="{{ route('password.request') }}" style="font-size:12px;font-weight:500;color:var(--primary);text-decoration:none">Lupa kata sandi?</a>
+        </label>
         <input class="input @error('password') is-invalid @enderror" id="password" name="password" type="password" autocomplete="current-password" required placeholder="Masukkan kata sandi" />
         @error('password') <span class="error">{{ $message }}</span> @enderror
       </div>
@@ -35,14 +38,16 @@
       <button type="submit" class="btn btn-primary" style="width:100%">Masuk</button>
     </form>
 
-    <div class="divider">atau coba langsung</div>
+    @if (config('app.demo_login_enabled'))
+      <div class="divider">atau coba langsung</div>
 
-    <form method="POST" action="{{ route('login.demo') }}">
-      @csrf
-      <button type="submit" class="btn btn-ghost" style="width:100%">
-        Masuk Cepat · Akun Demo (Raka Pratama)
-      </button>
-    </form>
+      <form method="POST" action="{{ route('login.demo') }}">
+        @csrf
+        <button type="submit" class="btn btn-ghost" style="width:100%">
+          Masuk Cepat · Akun Demo (Raka Pratama)
+        </button>
+      </form>
+    @endif
 
     <p class="muted" style="text-align:center;font-size:13px">
       Belum punya akun? <a href="{{ route('register') }}" style="color:var(--primary);font-weight:600;text-decoration:none">Daftar sekarang</a>

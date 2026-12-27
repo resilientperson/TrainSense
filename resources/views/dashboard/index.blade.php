@@ -382,6 +382,11 @@
     </div>
   @endif
 </section>
+
+<p class="muted" style="font-size:12px;line-height:1.6">
+  <strong>Catatan:</strong> Saran di TrainSense <strong>bukan saran medis</strong> dan hanya bertujuan membantu memantau beban latihan. Rasio beban (ACWR) merupakan indikator beban relatif dengan keterbatasan statistik (butuh riwayat konsisten minimal 21 hari); hentikan latihan dan konsultasikan ke tenaga medis jika mengalami nyeri akut atau cedera.
+</p>
+
 @push('scripts')
 @php
   $chartPayload = [

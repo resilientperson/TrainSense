@@ -13,7 +13,9 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => env('APP_NAME', 'TrainSense'),
+
+    'demo_login_enabled' => (bool) env('DEMO_LOGIN_ENABLED', false),
 
     /*
     |--------------------------------------------------------------------------

@@ -36,9 +36,9 @@
   <section class="hero-land reveal">
     <div>
       <span class="badge badge-primary">ASISTEN PELATIH PRIBADI BERBASIS AI</span>
-      <h1>Asisten Pelatih AI untuk Latihan Terukur &amp; Bebas Cedera.</h1>
+      <h1>Asisten Pelatih AI untuk Membantu Memantau Beban Latihan.</h1>
       <p class="lead">
-        TrainSense membantu kamu mencatat berbagai jenis olahraga (Lari, Gym, Sepeda, Renang, Futsal), menjaga agar beban latihan tidak berlebihan hingga cedera, dan memberi saran latihan terbaik untuk besok secara otomatis.
+        TrainSense membantu kamu mencatat berbagai jenis olahraga (Lari, Gym, Sepeda, Renang, Futsal, dan lainnya), memantau keseimbangan beban mingguan, serta memberi saran latihan untuk besok secara otomatis.
       </p>
       <div class="hero-cta">
         @auth
@@ -48,11 +48,16 @@
             <a class="btn btn-primary" href="{{ route('onboarding.show') }}">Lanjutkan Pengaturan Awal</a>
           @endif
         @else
-          <form method="POST" action="{{ route('login.demo') }}">
-            @csrf
-            <button type="submit" class="btn btn-primary">Coba Akun Demo (Raka Pratama)</button>
-          </form>
-          <a class="btn btn-ghost" href="{{ route('register') }}">Buat Akun Baru</a>
+          @if (config('app.demo_login_enabled'))
+            <form method="POST" action="{{ route('login.demo') }}">
+              @csrf
+              <button type="submit" class="btn btn-primary">Coba Akun Demo (Raka Pratama)</button>
+            </form>
+            <a class="btn btn-ghost" href="{{ route('register') }}">Buat Akun Baru</a>
+          @else
+            <a class="btn btn-primary" href="{{ route('register') }}">Buat Akun Baru</a>
+            <a class="btn btn-ghost" href="{{ route('login') }}">Masuk</a>
+          @endif
         @endauth
       </div>
     </div>
@@ -92,8 +97,8 @@
         <div class="feat-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         </div>
-        <h3>Cegah Cedera Sejak Dini</h3>
-        <p>Membandingkan beban latihanmu minggu ini dengan kebiasaan 4 minggu terakhir. Jika lonjakan terlalu drastis, sistem langsung memberi peringatan sebelum tubuh kelelahan.</p>
+        <h3>Pantau Lonjakan Beban Lebih Awal</h3>
+        <p>Membandingkan beban latihanmu minggu ini dengan kebiasaan 4 minggu terakhir agar lonjakan beban terpantau lebih awal sebelum tubuh kelelahan.</p>
       </article>
       <article class="card feat">
         <div class="feat-icon" aria-hidden="true">
@@ -129,6 +134,7 @@
 </div>
 
 <footer class="land-foot">
-  TrainSense · Asisten Pelatih Pribadi untuk Latihan Sehat &amp; Terukur
+  <p>TrainSense · Asisten Pelatih Pribadi untuk Membantu Memantau Beban Latihan</p>
+  <p style="margin-top:6px;font-size:12px">Catatan: TrainSense <strong>bukan saran medis</strong>. Rasio beban (ACWR) adalah indikator pemantauan beban relatif dan memiliki keterbatasan (memerlukan riwayat konsisten minimal 21 hari serta tidak menggantikan evaluasi tenaga medis).</p>
 </footer>
 </x-layouts.guest>

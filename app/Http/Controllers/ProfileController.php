@@ -79,12 +79,12 @@ class ProfileController extends Controller
             foreach ($logs as $log) {
                 fputcsv($out, [
                     $log->workout_date->toDateString(),
-                    $log->sport_type,
+                    $this->sanitizeCsvCell($log->sport_type),
                     $log->duration_min,
                     $log->rpe,
                     $log->sleep_quality,
                     $log->session_load,
-                    $log->notes ?? '',
+                    $this->sanitizeCsvCell($log->notes ?? ''),
                 ]);
             }
 
@@ -92,6 +92,27 @@ class ProfileController extends Controller
         }, $filename, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    /**
+     * Cegah CSV formula injection (=, +, -, @, tab, CR) saat dibuka di spreadsheet.
+     */
+    private function sanitizeCsvCell(string $value): string
+    {
+        if ($value === '') {
+            return '';
+        }
+
+        $trimmed = ltrim($value, " \t\r\n");
+        if ($trimmed !== '' && in_array($trimmed[0], ['=', '+', '-', '@'], true)) {
+            return "'" . $value;
+        }
+
+        if (in_array($value[0], ["\t", "\r"], true)) {
+            return "'" . $value;
+        }
+
+        return $value;
     }
 
     public function resetData(Request $request, FuzzyCoachService $fuzzy): RedirectResponse

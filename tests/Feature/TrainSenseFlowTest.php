@@ -523,4 +523,85 @@ class TrainSenseFlowTest extends TestCase
             ->assertSee('Lihat perhitungan')
             ->assertSee('id="calcDetails" hidden', false);
     }
+
+    public function test_login_rate_limiting_blocks_after_five_failed_attempts(): void
+    {
+        User::factory()->create([
+            'email' => 'throttle@example.com',
+            'password' => 'secret123',
+            'onboarding_completed' => true,
+        ]);
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', [
+                'email' => 'throttle@example.com',
+                'password' => 'salah-password',
+            ])->assertSessionHasErrors('email');
+        }
+
+        // Percobaan ke-6 harus dibatasi oleh RateLimiter
+        $res = $this->post('/login', [
+            'email' => 'throttle@example.com',
+            'password' => 'salah-password',
+        ]);
+        $res->assertSessionHasErrors('email');
+        $this->assertStringContainsString('Terlalu banyak percobaan masuk', session('errors')->first('email'));
+    }
+
+    public function test_forgot_and_reset_password_flow_works(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'lupa@example.com',
+            'password' => 'oldpassword123',
+            'onboarding_completed' => true,
+        ]);
+
+        $this->get(route('password.request'))->assertOk()->assertSee('Lupa Kata Sandi');
+        $this->post(route('password.email'), ['email' => 'lupa@example.com'])
+            ->assertSessionHas('status');
+
+        $token = \Illuminate\Support\Facades\Password::createToken($user);
+        $this->get(route('password.reset', ['token' => $token, 'email' => 'lupa@example.com']))
+            ->assertOk()
+            ->assertSee('Buat Kata Sandi Baru');
+
+        $this->post(route('password.update'), [
+            'token' => $token,
+            'email' => 'lupa@example.com',
+            'password' => 'newpassword123',
+            'password_confirmation' => 'newpassword123',
+        ])->assertRedirect(route('login'));
+
+        $this->post('/login', [
+            'email' => 'lupa@example.com',
+            'password' => 'newpassword123',
+        ])->assertRedirect(route('dashboard'));
+    }
+
+    public function test_demo_login_respects_demo_login_enabled_config(): void
+    {
+        config(['app.demo_login_enabled' => false]);
+
+        $this->get('/login')->assertOk()->assertDontSee('Akun Demo');
+        $this->post('/login/demo')->assertForbidden();
+    }
+
+    public function test_csv_export_prevents_formula_injection(): void
+    {
+        $user = User::factory()->create(['onboarding_completed' => true, 'level' => 'Menengah']);
+        WorkoutLog::create([
+            'user_id' => $user->id,
+            'workout_date' => Carbon::today('Asia/Jakarta')->toDateString(),
+            'sport_type' => 'Lari',
+            'duration_min' => 30,
+            'rpe' => 6,
+            'sleep_quality' => 7,
+            'notes' => '=CMD|"/C calc"!A0',
+        ]);
+
+        $res = $this->actingAs($user)->get('/profil/ekspor-csv');
+        $res->assertOk();
+        $content = $res->streamedContent();
+        $this->assertStringContainsString("'=CMD", $content);
+    }
 }

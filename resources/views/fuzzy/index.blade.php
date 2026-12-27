@@ -260,6 +260,10 @@
     </div>
   </section>
   </div>
+
+  <p class="muted" style="font-size:12px;line-height:1.6">
+    <strong>Catatan:</strong> Hasil simulasi <strong>bukan saran medis</strong>. Rasio beban (ACWR) memiliki keterbatasan sebagai indikator beban relatif dan tidak menggantikan pemeriksaan dokter atau fisioterapis.
+  </p>
 </div>
 
 @push('scripts')

@@ -20,6 +20,11 @@ Route::middleware('guest')->group(function () {
 
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.store');
+
+    Route::get('/lupa-kata-sandi', [AuthController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/lupa-kata-sandi', [AuthController::class, 'sendResetLink'])->name('password.email');
+    Route::get('/reset-kata-sandi/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
+    Route::post('/reset-kata-sandi', [AuthController::class, 'resetPassword'])->name('password.update');
 });
 
 // Logout & Onboarding (Auth)

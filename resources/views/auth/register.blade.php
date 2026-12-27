@@ -35,14 +35,16 @@
       <button type="submit" class="btn btn-primary" style="width:100%">Daftar &amp; Lanjut Pengaturan Awal</button>
     </form>
 
-    <div class="divider">atau</div>
+    @if (config('app.demo_login_enabled'))
+      <div class="divider">atau</div>
 
-    <form method="POST" action="{{ route('login.demo') }}">
-      @csrf
-      <button type="submit" class="btn btn-ghost" style="width:100%">
-        Masuk Cepat · Akun Demo (Raka Pratama)
-      </button>
-    </form>
+      <form method="POST" action="{{ route('login.demo') }}">
+        @csrf
+        <button type="submit" class="btn btn-ghost" style="width:100%">
+          Masuk Cepat · Akun Demo (Raka Pratama)
+        </button>
+      </form>
+    @endif
 
     <p class="muted" style="text-align:center;font-size:13px">
       Sudah punya akun? <a href="{{ route('login') }}" style="color:var(--primary);font-weight:600;text-decoration:none">Masuk di sini</a>
