@@ -22,16 +22,12 @@ class UpdateProfileRequest extends FormRequest
             'sex' => ['required', Rule::in(['L', 'P'])],
             'weight_kg' => ['required', 'numeric', 'min:30', 'max:200'],
             'height_cm' => ['required', 'integer', 'min:120', 'max:230'],
-            'rhr' => ['required', 'integer', 'min:30', 'max:110'],
+            'rhr' => ['nullable', 'integer', 'min:30', 'max:110'],
             'level' => ['required', Rule::in(['Pemula', 'Menengah', 'Lanjut'])],
             'sports' => ['required', 'array', 'min:1'],
             'sports.*' => [Rule::in(WorkoutLog::SPORT_TYPES)],
             'weekly_target' => ['required', 'integer', 'min:1', 'max:14'],
             'goal' => ['required', 'string', 'max:100'],
-            'remind_time' => ['nullable', 'date_format:H:i'],
-            'remind' => ['nullable', 'boolean'],
-            'acwr_alert' => ['nullable', 'boolean'],
-            'weekly_summary' => ['nullable', 'boolean'],
             'sleep_factor' => ['nullable', 'boolean'],
         ];
     }

@@ -90,6 +90,7 @@
   .frac .res { font-size: 22px; font-weight: 600; color: var(--primary); }
   .expanded { font-size: 12px; color: var(--muted); line-height: 1.7; word-break: break-word; }
   .defuzz svg { width: 100%; height: auto; display: block; overflow: visible; }
+  #calcDetails[hidden] { display: none !important; }
 
   @media (max-width: 1100px) {
     .split, .defuzz { grid-template-columns: 1fr; }
@@ -189,6 +190,13 @@
     </section>
   </div>
 
+  <div style="display:flex;justify-content:center">
+    <button type="button" class="btn btn-ghost" id="toggleCalcBtn" aria-expanded="false" aria-controls="calcDetails">
+      Lihat perhitungan
+    </button>
+  </div>
+
+  <div id="calcDetails" hidden style="display:flex;flex-direction:column;gap:24px">
   <section class="card reveal" style="animation-delay:.15s" aria-labelledby="s1-title">
     <div class="card-head">
       <div>
@@ -251,6 +259,7 @@
       </div>
     </div>
   </section>
+  </div>
 </div>
 
 @push('scripts')

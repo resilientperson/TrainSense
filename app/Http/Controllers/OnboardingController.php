@@ -37,7 +37,7 @@ class OnboardingController extends Controller
             'sex' => $data['sex'],
             'weight_kg' => $data['weight_kg'],
             'height_cm' => $data['height_cm'],
-            'rhr' => $data['rhr'],
+            'rhr' => $data['rhr'] ?? null,
             'level' => $data['level'],
             'sports_json' => array_values($data['sports']),
             'weekly_target' => $data['weekly_target'],

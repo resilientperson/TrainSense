@@ -42,7 +42,11 @@
       </p>
       <div class="hero-cta">
         @auth
-          <a class="btn btn-primary" href="{{ auth()->user()->onboarding_completed ? route('dashboard') : route('onboarding.show') }}">Buka Dashboard AI</a>
+          @if (auth()->user()->onboarding_completed)
+            <a class="btn btn-primary" href="{{ route('dashboard') }}">Buka Dashboard AI</a>
+          @else
+            <a class="btn btn-primary" href="{{ route('onboarding.show') }}">Lanjutkan Pengaturan Awal</a>
+          @endif
         @else
           <form method="POST" action="{{ route('login.demo') }}">
             @csrf

@@ -270,6 +270,17 @@
 
   $('resetBtn').addEventListener('click', () => setState(TODAY, 'today'));
 
+  const toggleCalcBtn = $('toggleCalcBtn');
+  const calcDetails = $('calcDetails');
+  if (toggleCalcBtn && calcDetails) {
+    toggleCalcBtn.addEventListener('click', () => {
+      const willShow = calcDetails.hidden;
+      calcDetails.hidden = !willShow;
+      toggleCalcBtn.setAttribute('aria-expanded', String(willShow));
+      toggleCalcBtn.textContent = willShow ? 'Sembunyikan perhitungan' : 'Lihat perhitungan';
+    });
+  }
+
   // Render awal langsung dari hasil server
   renderResult(BOOT.initialResult);
 })();

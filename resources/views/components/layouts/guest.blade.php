@@ -23,9 +23,11 @@
     </a>
     <div class="guest-actions">
       @auth
-        <a class="btn btn-primary" href="{{ auth()->user()->onboarding_completed ? route('dashboard') : route('onboarding.show') }}">
-          Buka Dashboard
-        </a>
+        @if (auth()->user()->onboarding_completed)
+          <a class="btn btn-primary" href="{{ route('dashboard') }}">
+            Buka Dashboard
+          </a>
+        @endif
         <form method="POST" action="{{ route('logout') }}" style="display:inline">
           @csrf
           <button type="submit" class="btn btn-ghost">Keluar</button>

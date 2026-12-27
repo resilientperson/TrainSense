@@ -59,10 +59,6 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     public const DEFAULT_PREFERENCES = [
-        'remind' => true,
-        'remind_time' => '20:00',
-        'acwr_alert' => true,
-        'weekly_summary' => false,
         'sleep_factor' => true,
     ];
 

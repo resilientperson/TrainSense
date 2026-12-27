@@ -77,12 +77,28 @@
   .pages span[aria-current="page"] { background: var(--primary); border-color: var(--primary); color: var(--card); font-weight: 600; }
   .pages span.disabled { color: var(--muted); opacity: 0.5; cursor: not-allowed; }
 
+  .history-cards { display: none; flex-direction: column; gap: 12px; }
+  .history-card {
+    border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+    display: flex; flex-direction: column; gap: 10px; background: #FAFCFF;
+  }
+  .history-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .history-card-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .history-card-stats span { display: block; font-size: 11px; color: var(--muted); }
+  .history-card-stats b { font-size: 13px; }
+  .history-card-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .history-card-actions .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 6px; }
+
   @media (max-width: 1080px) { .split { grid-template-columns: 1fr; } }
   @media (max-width: 900px) {
     .metrics { grid-template-columns: 1fr; }
     .hero { grid-template-columns: 1fr; gap: 20px; }
     .hero-score { border-right: none; padding-right: 0; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
     .meter { width: 100%; }
+  }
+  @media (max-width: 680px) {
+    .history-table { display: none; }
+    .history-cards { display: flex; }
   }
   @media (max-width: 520px) {
     header.top .btn-primary { width: 100%; }
@@ -264,7 +280,7 @@
 
 <section class="card reveal" style="animation-delay:.35s" aria-labelledby="history-title">
   <div class="card-head"><h3 id="history-title">Riwayat Latihan Terakhir</h3></div>
-  <div class="table-wrap">
+  <div class="table-wrap history-table">
     <table>
       <thead>
         <tr>
@@ -308,6 +324,35 @@
         @endforelse
       </tbody>
     </table>
+  </div>
+
+  <div class="history-cards" aria-label="Riwayat latihan versi ponsel">
+    @forelse ($sessions as $s)
+      <article class="history-card">
+        <div class="history-card-top">
+          <span class="sport"><i aria-hidden="true"></i>{{ $s->sport_type }}</span>
+          <span class="muted mono" style="font-size:12px">{{ $s->workout_date->locale('id')->translatedFormat('j M Y') }}</span>
+        </div>
+        <div class="history-card-stats">
+          <div><span>Durasi</span><b class="mono">{{ $s->duration_min }} mnt</b></div>
+          <div><span>Intensitas</span><b class="mono">{{ $s->rpe }}/10</b></div>
+          <div><span>Tidur</span><b class="mono">{{ $s->sleep_quality }}/10</b></div>
+          <div><span>Beban</span><b class="mono">{{ number_format($s->session_load, 0, ',', '.') }} AU</b></div>
+        </div>
+        <div class="history-card-actions">
+          <a class="btn btn-ghost btn-sm" href="{{ route('workouts.edit', $s) }}">Edit</a>
+          <form method="POST" action="{{ route('workouts.destroy', $s) }}" style="display:inline" onsubmit="return confirm('Hapus sesi {{ $s->sport_type }} pada {{ $s->workout_date->locale('id')->translatedFormat('j M Y') }}?')">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+          </form>
+        </div>
+      </article>
+    @empty
+      <p class="muted" style="text-align:center;padding:16px">
+        Belum ada sesi latihan tercatat. <a href="{{ route('workouts.create') }}" style="color:var(--primary);font-weight:600;text-decoration:none">Catat sesi pertamamu →</a>
+      </p>
+    @endforelse
   </div>
 
   @if ($sessions->total() > 0)

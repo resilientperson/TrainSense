@@ -45,16 +45,12 @@ class ProfileController extends Controller
             'sex' => $data['sex'],
             'weight_kg' => $data['weight_kg'],
             'height_cm' => $data['height_cm'],
-            'rhr' => $data['rhr'],
+            'rhr' => $data['rhr'] ?? null,
             'level' => $data['level'],
             'sports_json' => array_values($data['sports']),
             'weekly_target' => $data['weekly_target'],
             'goal' => $data['goal'],
             'preferences_json' => [
-                'remind' => $request->boolean('remind'),
-                'remind_time' => $data['remind_time'] ?? '20:00',
-                'acwr_alert' => $request->boolean('acwr_alert'),
-                'weekly_summary' => $request->boolean('weekly_summary'),
                 'sleep_factor' => $request->boolean('sleep_factor'),
             ],
         ]);

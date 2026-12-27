@@ -30,10 +30,6 @@ class DemoUserSeeder extends Seeder
                 'weekly_target' => 4,
                 'goal' => 'Persiapan lomba 10K',
                 'preferences_json' => [
-                    'remind' => true,
-                    'remind_time' => '20:00',
-                    'acwr_alert' => true,
-                    'weekly_summary' => false,
                     'sleep_factor' => true,
                 ],
                 'onboarding_completed' => true,

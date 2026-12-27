@@ -139,8 +139,8 @@
           <span class="error" id="height-err" role="alert">@error('height_cm'){{ $message }}@enderror</span>
         </div>
         <div class="field">
-          <label for="rhr">Detak jantung istirahat</label>
-          <div class="input-unit"><input class="input @error('rhr') is-invalid @enderror" id="rhr" name="rhr" type="number" inputmode="numeric" min="30" max="110" step="1" value="{{ old('rhr', $user->rhr ?? 62) }}" /><span>bpm</span></div>
+          <label for="rhr">Detak jantung istirahat <span class="hint">Opsional</span></label>
+          <div class="input-unit"><input class="input @error('rhr') is-invalid @enderror" id="rhr" name="rhr" type="number" inputmode="numeric" min="30" max="110" step="1" value="{{ old('rhr', $user->rhr) }}" placeholder="Contoh: 62" /><span>bpm</span></div>
           <span class="error" id="rhr-err" role="alert">@error('rhr'){{ $message }}@enderror</span>
         </div>
       </div>
@@ -206,33 +206,17 @@
     <section class="card reveal" style="animation-delay:.12s" aria-labelledby="s-ai">
       <div class="card-head">
         <span class="eyebrow">Preferensi AI</span>
-        <h2 id="s-ai">Batas &amp; pengingat</h2>
+        <h2 id="s-ai">Perhitungan &amp; keamanan</h2>
       </div>
       <ul class="toggle-list">
-        <li>
-          <div><strong>Pengingat catat latihan</strong><p>Kirim pengingat harian bila belum ada sesi tercatat.</p></div>
-          <div class="time-inline">
-            <label class="sr-only" for="remind_time">Jam pengingat</label>
-            <input class="input" id="remind_time" name="remind_time" type="time" value="{{ old('remind_time', $prefs['remind_time'] ?? '20:00') }}" />
-            <span class="switch"><input type="checkbox" name="remind" value="1" {{ old('remind', $prefs['remind'] ?? true) ? 'checked' : '' }} aria-label="Aktifkan pengingat catat latihan" /><i></i></span>
-          </div>
-        </li>
-        <li>
-          <div><strong>Peringatan lonjakan beban</strong><p>Beri tahu saat rasio beban melewati batas aman (1.30) setelah sesi dicatat.</p></div>
-          <span class="switch"><input type="checkbox" name="acwr_alert" value="1" {{ old('acwr_alert', $prefs['acwr_alert'] ?? true) ? 'checked' : '' }} aria-label="Aktifkan peringatan lonjakan beban" /><i></i></span>
-        </li>
-        <li>
-          <div><strong>Ringkasan mingguan</strong><p>Rangkuman beban, kesiapan, dan saran setiap Minggu malam.</p></div>
-          <span class="switch"><input type="checkbox" name="weekly_summary" value="1" {{ old('weekly_summary', $prefs['weekly_summary'] ?? false) ? 'checked' : '' }} aria-label="Aktifkan ringkasan mingguan" /><i></i></span>
-        </li>
         <li>
           <div><strong>Hitung tidur dalam kelelahan</strong><p>Kualitas tidur ikut memengaruhi input Tingkat Kelelahan.</p></div>
           <span class="switch"><input type="checkbox" name="sleep_factor" value="1" {{ old('sleep_factor', $prefs['sleep_factor'] ?? true) ? 'checked' : '' }} aria-label="Gunakan kualitas tidur dalam perhitungan kelelahan" /><i></i></span>
         </li>
       </ul>
       <div class="fixed-rule" style="margin-top:16px">
-        <div><b>Batas aman lonjakan beban</b><p>Standar keamanan fisiologis, aktif otomatis.</p></div>
-        <span class="mono" style="font-weight:600">0.80–1.30</span>
+        <div><b>Peringatan keamanan &amp; lonjakan beban</b><p>Selalu aktif otomatis (batas aman rasio 0.80–1.30, tidur buruk 2 hari, latihan berat 3 hari).</p></div>
+        <span class="badge badge-safe">Selalu Aktif</span>
       </div>
     </section>
 

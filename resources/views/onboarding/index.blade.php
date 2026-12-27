@@ -32,7 +32,7 @@
       <div class="grid-2">
         <div class="field">
           <label for="dob">Tanggal Lahir</label>
-          <input class="input mono @error('dob') is-invalid @enderror" id="dob" name="dob" type="date" value="{{ old('dob', '2000-01-15') }}" max="{{ now()->subDay()->toDateString() }}" required />
+          <input class="input mono @error('dob') is-invalid @enderror" id="dob" name="dob" type="date" value="{{ old('dob') }}" max="{{ now()->subDay()->toDateString() }}" required />
           @error('dob') <span class="error">{{ $message }}</span> @enderror
         </div>
         <div class="field">
@@ -48,7 +48,7 @@
         <div class="field">
           <label for="weight_kg">Berat Badan</label>
           <div class="input-unit">
-            <input class="input @error('weight_kg') is-invalid @enderror" id="weight_kg" name="weight_kg" type="number" step="0.1" min="30" max="200" value="{{ old('weight_kg', 65) }}" required />
+            <input class="input @error('weight_kg') is-invalid @enderror" id="weight_kg" name="weight_kg" type="number" step="0.1" min="30" max="200" value="{{ old('weight_kg') }}" placeholder="Contoh: 65" required />
             <span>kg</span>
           </div>
           @error('weight_kg') <span class="error">{{ $message }}</span> @enderror
@@ -56,15 +56,15 @@
         <div class="field">
           <label for="height_cm">Tinggi Badan</label>
           <div class="input-unit">
-            <input class="input @error('height_cm') is-invalid @enderror" id="height_cm" name="height_cm" type="number" step="1" min="120" max="230" value="{{ old('height_cm', 170) }}" required />
+            <input class="input @error('height_cm') is-invalid @enderror" id="height_cm" name="height_cm" type="number" step="1" min="120" max="230" value="{{ old('height_cm') }}" placeholder="Contoh: 170" required />
             <span>cm</span>
           </div>
           @error('height_cm') <span class="error">{{ $message }}</span> @enderror
         </div>
         <div class="field">
-          <label for="rhr">Detak Istirahat</label>
+          <label for="rhr">Detak Istirahat <span class="hint">Opsional</span></label>
           <div class="input-unit">
-            <input class="input @error('rhr') is-invalid @enderror" id="rhr" name="rhr" type="number" step="1" min="30" max="110" value="{{ old('rhr', 65) }}" required />
+            <input class="input @error('rhr') is-invalid @enderror" id="rhr" name="rhr" type="number" step="1" min="30" max="110" value="{{ old('rhr') }}" placeholder="Contoh: 65" />
             <span>bpm</span>
           </div>
           @error('rhr') <span class="error">{{ $message }}</span> @enderror

@@ -476,6 +476,51 @@ class TrainSenseFlowTest extends TestCase
         $this->get('/dashboard')
             ->assertOk()
             ->assertSee('loadTrendChart')
-            ->assertSee('chart.umd.min.js');
+            ->assertSee('chart.umd.min.js')
+            ->assertSee('history-cards');
+    }
+
+    public function test_onboarding_has_empty_defaults_optional_rhr_and_hides_dashboard_button(): void
+    {
+        $user = User::factory()->create([
+            'onboarding_completed' => false,
+        ]);
+
+        // Navbar tidak menampilkan "Buka Dashboard" saat onboarding belum selesai
+        $this->actingAs($user)->get('/onboarding')
+            ->assertOk()
+            ->assertDontSee('Buka Dashboard')
+            ->assertDontSee('value="2000-01-15"', false);
+
+        // Submit onboarding tanpa detak jantung istirahat (rhr opsional)
+        $this->actingAs($user)->post('/onboarding', [
+            'dob' => '2001-05-10',
+            'sex' => 'P',
+            'weight_kg' => 55,
+            'height_cm' => 162,
+            'rhr' => '',
+            'level' => 'Pemula',
+            'sports' => ['Lari'],
+            'weekly_target' => 3,
+            'goal' => 'Menjaga kebugaran',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->assertNull($user->fresh()->rhr);
+    }
+
+    public function test_profile_hides_non_functional_toggles_and_fuzzy_details_collapsed_by_default(): void
+    {
+        $this->post('/login/demo');
+
+        $this->get('/profil')
+            ->assertOk()
+            ->assertDontSee('Pengingat catat latihan')
+            ->assertDontSee('Ringkasan mingguan')
+            ->assertSee('Selalu Aktif');
+
+        $this->get('/simulasi-fuzzy')
+            ->assertOk()
+            ->assertSee('Lihat perhitungan')
+            ->assertSee('id="calcDetails" hidden', false);
     }
 }
