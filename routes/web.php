@@ -51,6 +51,8 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
 
     Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profil/kata-sandi', [ProfileController::class, 'updatePassword'])->name('profile.password');
     Route::get('/profil/ekspor-csv', [ProfileController::class, 'exportCsv'])->name('profile.export');
     Route::delete('/profil/reset-data', [ProfileController::class, 'resetData'])->name('profile.reset');
+    Route::delete('/profil/akun', [ProfileController::class, 'destroyAccount'])->name('profile.destroy');
 });

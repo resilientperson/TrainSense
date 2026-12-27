@@ -9,6 +9,8 @@ use App\Services\FuzzyCoachService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -130,5 +132,51 @@ class ProfileController extends Controller
 
         return redirect()->route('profile.edit')
             ->with('toast', 'Semua data latihan telah dihapus. Skor kesiapan dihitung ulang dari nol.');
+    }
+
+    public function updatePassword(Request $request): RedirectResponse
+    {
+        $data = $request->validateWithBag('passwordUpdate', [
+            'current_password' => ['required', 'current_password:web'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'current_password.required' => 'Kata sandi saat ini wajib diisi.',
+            'current_password.current_password' => 'Kata sandi saat ini tidak sesuai.',
+            'password.required' => 'Kata sandi baru wajib diisi.',
+            'password.min' => 'Kata sandi baru minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
+        ]);
+
+        /** @var User $user */
+        $user = $request->user();
+        $user->update([
+            'password' => Hash::make($data['password']),
+        ]);
+
+        return redirect()->route('profile.edit')
+            ->with('toast', 'Kata sandi berhasil diperbarui.');
+    }
+
+    public function destroyAccount(Request $request): RedirectResponse
+    {
+        $request->validateWithBag('accountDelete', [
+            'delete_password' => ['required', 'current_password:web'],
+            'confirm_delete' => ['required', 'in:HAPUS AKUN'],
+        ], [
+            'delete_password.required' => 'Masukkan kata sandi untuk konfirmasi penghapusan akun.',
+            'delete_password.current_password' => 'Kata sandi tidak sesuai.',
+            'confirm_delete.required' => 'Ketik HAPUS AKUN untuk konfirmasi.',
+            'confirm_delete.in' => 'Ketik HAPUS AKUN secara persis untuk konfirmasi.',
+        ]);
+
+        /** @var User $user */
+        $user = $request->user();
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        $user->delete();
+
+        return redirect()->route('landing')
+            ->with('toast', 'Akun beserta seluruh data latihanmu telah dihapus permanen.');
     }
 }

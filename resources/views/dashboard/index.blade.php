@@ -454,7 +454,7 @@
   ];
 @endphp
 <script id="chartData" type="application/json">@json($chartPayload)</script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="{{ asset('js/chart.umd.min.js') }}"></script>
 <script>
   (() => {
     const dataEl = document.getElementById('chartData');

@@ -15,9 +15,12 @@ class UpdateProfileRequest extends FormRequest
 
     public function rules(): array
     {
+        $emailChanged = strtolower((string) $this->input('email')) !== strtolower((string) $this->user()->email);
+
         return [
             'name' => ['required', 'string', 'min:2', 'max:60'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->user()->id)],
+            'current_password' => $emailChanged ? ['required', 'current_password:web'] : ['nullable', 'string'],
             'dob' => ['required', 'date', 'before:today'],
             'sex' => ['required', Rule::in(['L', 'P'])],
             'weight_kg' => ['required', 'numeric', 'min:30', 'max:200'],
@@ -40,6 +43,8 @@ class UpdateProfileRequest extends FormRequest
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email ini sudah digunakan akun lain.',
+            'current_password.required' => 'Masukkan kata sandi saat ini untuk mengonfirmasi perubahan email.',
+            'current_password.current_password' => 'Kata sandi saat ini tidak sesuai.',
             'dob.required' => 'Tanggal lahir wajib diisi.',
             'dob.before' => 'Tanggal lahir harus sebelum hari ini.',
             'sex.required' => 'Pilih jenis kelamin.',

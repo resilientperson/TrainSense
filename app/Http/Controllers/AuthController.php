@@ -82,6 +82,16 @@ class AuthController extends Controller
 
     public function register(RegisterRequest $request): RedirectResponse
     {
+        $throttleKey = 'register:' . $request->ip();
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return back()
+                ->withErrors(['email' => "Terlalu banyak pendaftaran dari perangkat ini. Coba lagi dalam {$seconds} detik."])
+                ->onlyInput('name', 'email');
+        }
+        RateLimiter::hit($throttleKey, 600);
+
         $user = User::create([
             'name' => trim($request->validated('name')),
             'email' => $request->validated('email'),

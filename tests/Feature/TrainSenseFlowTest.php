@@ -803,4 +803,84 @@ class TrainSenseFlowTest extends TestCase
             ->assertDontSee('Rasio risiko cedera')
             ->assertSee('mobile-sticky-preview');
     }
+
+    public function test_account_security_email_requires_password_change_password_and_delete_account(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'akun@example.com',
+            'password' => 'password123',
+            'onboarding_completed' => true,
+            'level' => 'Menengah',
+            'dob' => '1999-01-01',
+            'sex' => 'L',
+            'weight_kg' => 68,
+            'height_cm' => 172,
+            'sports_json' => ['Lari'],
+            'weekly_target' => 4,
+            'goal' => 'Menjaga kebugaran',
+        ]);
+
+        // Ganti email tanpa kata sandi saat ini ditolak
+        $this->actingAs($user)->put('/profil', [
+            'name' => $user->name,
+            'email' => 'baru@example.com',
+            'dob' => '1999-01-01',
+            'sex' => 'L',
+            'weight_kg' => 68,
+            'height_cm' => 172,
+            'level' => 'Menengah',
+            'sports' => ['Lari'],
+            'weekly_target' => 4,
+            'goal' => 'Menjaga kebugaran',
+        ])->assertSessionHasErrors('current_password');
+
+        // Ganti kata sandi berhasil
+        $this->actingAs($user)->put(route('profile.password'), [
+            'current_password' => 'password123',
+            'password' => 'newpass1234',
+            'password_confirmation' => 'newpass1234',
+        ])->assertRedirect(route('profile.edit'));
+
+        // Hapus akun permanen berhasil
+        $this->actingAs($user)->delete(route('profile.destroy'), [
+            'delete_password' => 'newpass1234',
+            'confirm_delete' => 'HAPUS AKUN',
+        ])->assertRedirect(route('landing'));
+
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['id' => $user->id]);
+    }
+
+    public function test_registration_rate_limit_and_local_chartjs_asset(): void
+    {
+        $this->assertFileExists(public_path('js/chart.umd.min.js'));
+
+        $this->post('/login/demo');
+        $this->get('/dashboard')
+            ->assertOk()
+            ->assertSee('/js/chart.umd.min.js')
+            ->assertDontSee('cdn.jsdelivr.net');
+
+        $this->post('/logout');
+
+        // 5 pendaftaran berhasil, ke-6 dibatasi RateLimiter
+        for ($i = 1; $i <= 5; $i++) {
+            $this->post('/register', [
+                'name' => "User {$i}",
+                'email' => "reg{$i}@example.com",
+                'password' => 'password123',
+                'password_confirmation' => 'password123',
+            ])->assertRedirect(route('onboarding.show'));
+            $this->post('/logout');
+        }
+
+        $blocked = $this->post('/register', [
+            'name' => 'User 6',
+            'email' => 'reg6@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ]);
+        $blocked->assertSessionHasErrors('email');
+        $this->assertStringContainsString('Terlalu banyak pendaftaran', session('errors')->first('email'));
+    }
 }

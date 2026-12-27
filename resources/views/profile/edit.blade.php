@@ -113,6 +113,11 @@
           <input class="input @error('email') is-invalid @enderror" id="email" name="email" type="email" autocomplete="email" value="{{ old('email', $user->email) }}" required />
           <span class="error" id="email-err" role="alert">@error('email'){{ $message }}@enderror</span>
         </div>
+        <div class="field" style="grid-column:1 / -1">
+          <label for="current_password">Kata sandi saat ini <span class="hint">Wajib diisi hanya jika mengganti email</span></label>
+          <input class="input @error('current_password') is-invalid @enderror" id="current_password" name="current_password" type="password" autocomplete="current-password" placeholder="Kosongkan jika email tidak berubah" />
+          <span class="error" role="alert">@error('current_password'){{ $message }}@enderror</span>
+        </div>
         <div class="field">
           <label for="dob">Tanggal lahir</label>
           <input class="input mono @error('dob') is-invalid @enderror" id="dob" name="dob" type="date" value="{{ old('dob', $user->dob?->toDateString() ?? '1999-04-12') }}" max="{{ now()->subDay()->toDateString() }}" required />
@@ -274,6 +279,67 @@
     <div class="note" id="sumNote">—</div>
   </aside>
 </form>
+
+<div class="split" style="margin-top:16px">
+  <div class="stack">
+    <section class="card reveal" aria-labelledby="s-pass">
+      <div class="card-head">
+        <span class="eyebrow">Keamanan Akun</span>
+        <h2 id="s-pass">Ganti kata sandi</h2>
+      </div>
+      <form method="POST" action="{{ route('profile.password') }}" style="display:flex;flex-direction:column;gap:14px" novalidate>
+        @csrf
+        @method('PUT')
+        <div class="field">
+          <label for="pw_current">Kata sandi saat ini</label>
+          <input class="input @error('current_password', 'passwordUpdate') is-invalid @enderror" id="pw_current" name="current_password" type="password" autocomplete="current-password" required />
+          @error('current_password', 'passwordUpdate') <span class="error">{{ $message }}</span> @enderror
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="pw_new">Kata sandi baru</label>
+            <input class="input @error('password', 'passwordUpdate') is-invalid @enderror" id="pw_new" name="password" type="password" autocomplete="new-password" required placeholder="Minimal 8 karakter" />
+            @error('password', 'passwordUpdate') <span class="error">{{ $message }}</span> @enderror
+          </div>
+          <div class="field">
+            <label for="pw_confirm">Konfirmasi kata sandi baru</label>
+            <input class="input" id="pw_confirm" name="password_confirmation" type="password" autocomplete="new-password" required />
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end">
+          <button type="submit" class="btn btn-primary">Perbarui Kata Sandi</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card reveal" aria-labelledby="s-del-acc">
+      <div class="card-head">
+        <span class="eyebrow" style="color:var(--danger)">Zona Berbahaya</span>
+        <h2 id="s-del-acc">Hapus akun permanen</h2>
+        <p>Menghapus akun akan menghapus profil dan seluruh riwayat latihanmu secara permanen.</p>
+      </div>
+      <form method="POST" action="{{ route('profile.destroy') }}" style="display:flex;flex-direction:column;gap:14px" novalidate>
+        @csrf
+        @method('DELETE')
+        <div class="grid-2">
+          <div class="field">
+            <label for="delete_password">Konfirmasi kata sandi</label>
+            <input class="input @error('delete_password', 'accountDelete') is-invalid @enderror" id="delete_password" name="delete_password" type="password" autocomplete="current-password" required />
+            @error('delete_password', 'accountDelete') <span class="error">{{ $message }}</span> @enderror
+          </div>
+          <div class="field">
+            <label for="confirm_delete">Ketik <b class="mono">HAPUS AKUN</b></label>
+            <input class="input mono @error('confirm_delete', 'accountDelete') is-invalid @enderror" id="confirm_delete" name="confirm_delete" autocomplete="off" required placeholder="HAPUS AKUN" />
+            @error('confirm_delete', 'accountDelete') <span class="error">{{ $message }}</span> @enderror
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end">
+          <button type="submit" class="btn btn-danger">Hapus Akun Permanen</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
 
 <dialog id="resetDialog" aria-labelledby="rd-title">
   <h2 id="rd-title">Atur ulang data latihan?</h2>
