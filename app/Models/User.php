@@ -10,7 +10,28 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ * @property string $level
+ * @property Carbon|null $dob
+ * @property string $sex
+ * @property float|null $weight_kg
+ * @property int|null $height_cm
+ * @property int|null $rhr
+ * @property array<int, string>|null $sports_json
+ * @property int $weekly_target
+ * @property string|null $goal
+ * @property array<string, mixed>|null $preferences_json
+ * @property bool $onboarding_completed
+ * @property-read string $initials
+ * @property-read int|null $age
+ * @property-read float|null $bmi
+ * @property-read array<string, mixed> $preferences
+ */
 #[Fillable([
     'name',
     'email',

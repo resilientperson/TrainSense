@@ -71,6 +71,7 @@
 @endpush
 
 @php
+  /** @var \App\Models\User $user */
   $selectedSports = old('sports', $user->sports_json ?? ['Lari']);
   $selectedLevel = old('level', $user->level ?? 'Menengah');
   $selectedSex = old('sex', $user->sex ?? 'L');

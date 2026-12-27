@@ -6,7 +6,23 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $user_id
+ * @property Carbon $rec_date
+ * @property int $acute_load_7d
+ * @property float $chronic_load_28d
+ * @property float $acwr
+ * @property float $fatigue_index
+ * @property float $readiness_score
+ * @property string $zone
+ * @property string $prescription_text
+ * @property array<string, mixed>|null $fuzzy_trace_json
+ * @property-read string $zone_badge_class
+ * @property-read string $zone_label
+ */
 #[Fillable([
     'user_id',
     'rec_date',

@@ -6,7 +6,19 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $user_id
+ * @property Carbon $workout_date
+ * @property string $sport_type
+ * @property int $duration_min
+ * @property int $rpe
+ * @property int $sleep_quality
+ * @property int $session_load
+ * @property string|null $notes
+ */
 #[Fillable([
     'user_id',
     'workout_date',
