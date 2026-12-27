@@ -20,19 +20,30 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="{{ asset('css/trainsense.css') }}?v=2" />
+<link rel="stylesheet" href="{{ asset('css/trainsense.css') }}?v=3" />
 @stack('styles')
 </head>
 <body>
 <x-page-loader />
 <div class="app">
-  <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
+  <header class="mobile-header">
     <a class="logo" href="{{ route('dashboard') }}">
-      <x-brand-logo :size="32" />
+      <x-brand-logo :size="30" />
     </a>
-    <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="sidebar-nav" aria-label="Buka menu">
+    <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Buka menu">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
+  </header>
+  <div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
+  <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
+    <div class="sidebar-head">
+      <a class="logo" href="{{ route('dashboard') }}">
+        <x-brand-logo :size="32" />
+      </a>
+      <button class="drawer-close" id="drawerClose" type="button" aria-label="Tutup menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
     <nav class="nav" id="sidebar-nav">
       <a href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
@@ -82,7 +93,7 @@
   <div id="flashToastMessage" data-message="{{ session('toast') }}" hidden></div>
 @endif
 
-<script src="{{ asset('js/app.js') }}"></script>
+<script src="{{ asset('js/app.js') }}?v=2"></script>
 @stack('scripts')
 </body>
 </html>

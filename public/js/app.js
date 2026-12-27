@@ -1,11 +1,26 @@
 (() => {
   const sidebar = document.getElementById('sidebar');
   const toggle = document.getElementById('menuToggle');
-  if (sidebar && toggle) {
-    toggle.addEventListener('click', () => {
-      const open = sidebar.classList.toggle('open');
+  const backdrop = document.getElementById('drawerBackdrop');
+  const closeBtn = document.getElementById('drawerClose');
+
+  const setDrawerOpen = (open) => {
+    if (!sidebar) return;
+    sidebar.classList.toggle('open', open);
+    if (backdrop) backdrop.classList.toggle('open', open);
+    if (toggle) {
       toggle.setAttribute('aria-expanded', String(open));
       toggle.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+    }
+    document.body.style.overflow = open ? 'hidden' : '';
+  };
+
+  if (sidebar && toggle) {
+    toggle.addEventListener('click', () => setDrawerOpen(!sidebar.classList.contains('open')));
+    if (backdrop) backdrop.addEventListener('click', () => setDrawerOpen(false));
+    if (closeBtn) closeBtn.addEventListener('click', () => setDrawerOpen(false));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && sidebar.classList.contains('open')) setDrawerOpen(false);
     });
   }
 
