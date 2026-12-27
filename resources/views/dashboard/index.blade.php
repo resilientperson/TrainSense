@@ -89,6 +89,22 @@
   .history-card-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
   .history-card-actions .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 6px; }
 
+  dialog.ts-dialog {
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;
+    max-width: 420px; width: calc(100% - 32px); margin: auto; color: var(--text);
+    background: var(--card); box-shadow: 0 20px 48px rgba(15, 23, 42, 0.18);
+  }
+  dialog.ts-dialog::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  .ts-dialog-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .ts-dialog-icon {
+    width: 38px; height: 38px; border-radius: 10px; background: #FBEAEA; color: var(--danger);
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .ts-dialog-icon svg { width: 18px; height: 18px; }
+  .ts-dialog h3 { font-size: 17px; font-weight: 700; }
+  .ts-dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; text-wrap: pretty; }
+  .ts-dialog-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
   @media (max-width: 1080px) { .split { grid-template-columns: 1fr; } }
   @media (max-width: 900px) {
     .metrics { grid-template-columns: 1fr; }
@@ -339,13 +355,15 @@
               <a class="icon-btn edit" href="{{ route('workouts.edit', $s) }}" aria-label="Edit sesi {{ $s->sport_type }} {{ $s->workout_date->toDateString() }}" title="Edit sesi">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
               </a>
-              <form method="POST" action="{{ route('workouts.destroy', $s) }}" style="display:inline" onsubmit="return confirm('Hapus sesi {{ $s->sport_type }} pada {{ $s->workout_date->locale('id')->translatedFormat('j M Y') }}?')">
-                @csrf
-                @method('DELETE')
-                <button class="icon-btn" type="submit" aria-label="Hapus sesi {{ $s->sport_type }} {{ $s->workout_date->toDateString() }}">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
-                </button>
-              </form>
+              <button
+                class="icon-btn"
+                type="button"
+                data-delete-url="{{ route('workouts.destroy', $s) }}"
+                data-delete-label="{{ $s->sport_type }} pada {{ $s->workout_date->locale('id')->translatedFormat('j M Y') }} ({{ number_format($s->session_load, 0, ',', '.') }} AU)"
+                aria-label="Hapus sesi {{ $s->sport_type }} {{ $s->workout_date->toDateString() }}"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
+              </button>
             </td>
           </tr>
         @empty
@@ -374,11 +392,12 @@
         </div>
         <div class="history-card-actions">
           <a class="btn btn-ghost btn-sm" href="{{ route('workouts.edit', $s) }}">Edit</a>
-          <form method="POST" action="{{ route('workouts.destroy', $s) }}" style="display:inline" onsubmit="return confirm('Hapus sesi {{ $s->sport_type }} pada {{ $s->workout_date->locale('id')->translatedFormat('j M Y') }}?')">
-            @csrf
-            @method('DELETE')
-            <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
-          </form>
+          <button
+            type="button"
+            class="btn btn-danger btn-sm"
+            data-delete-url="{{ route('workouts.destroy', $s) }}"
+            data-delete-label="{{ $s->sport_type }} pada {{ $s->workout_date->locale('id')->translatedFormat('j M Y') }} ({{ number_format($s->session_load, 0, ',', '.') }} AU)"
+          >Hapus</button>
         </div>
       </article>
     @empty
@@ -437,6 +456,24 @@
 <p class="muted" style="font-size:12px;line-height:1.6">
   <strong>Catatan:</strong> Saran di TrainSense <strong>bukan saran medis</strong> dan hanya bertujuan membantu memantau beban latihan. Rasio beban (ACWR) merupakan indikator beban relatif dengan keterbatasan statistik (butuh riwayat konsisten minimal 21 hari); hentikan latihan dan konsultasikan ke tenaga medis jika mengalami nyeri akut atau cedera.
 </p>
+
+<dialog class="ts-dialog" id="deleteWorkoutDialog" aria-labelledby="delDialogTitle">
+  <div class="ts-dialog-head">
+    <span class="ts-dialog-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
+    </span>
+    <h3 id="delDialogTitle">Hapus Sesi Latihan?</h3>
+  </div>
+  <p>Kamu yakin ingin menghapus sesi <strong id="delWorkoutLabel" style="color:var(--text)"></strong>? Skor kesiapan akan langsung dihitung ulang setelah dihapus.</p>
+  <form id="deleteWorkoutForm" method="POST" action="">
+    @csrf
+    @method('DELETE')
+    <div class="ts-dialog-acts">
+      <button type="button" class="btn btn-ghost" id="delWorkoutCancel">Batal</button>
+      <button type="submit" class="btn btn-danger-solid">Hapus Sesi</button>
+    </div>
+  </form>
+</dialog>
 
 @push('scripts')
 @php
@@ -517,6 +554,33 @@
         chart.update();
         if (sub && btn.dataset.subtitle) sub.textContent = btn.dataset.subtitle;
       });
+    });
+  })();
+
+  (() => {
+    const delDialog = document.getElementById('deleteWorkoutDialog');
+    const delForm = document.getElementById('deleteWorkoutForm');
+    const delLabel = document.getElementById('delWorkoutLabel');
+    const delCancel = document.getElementById('delWorkoutCancel');
+
+    if (!delDialog || !delForm || !delLabel) return;
+
+    document.querySelectorAll('[data-delete-url]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        delForm.action = btn.dataset.deleteUrl;
+        delLabel.textContent = btn.dataset.deleteLabel || 'ini';
+        delDialog.showModal();
+      });
+    });
+
+    if (delCancel) {
+      delCancel.addEventListener('click', () => delDialog.close());
+    }
+
+    delDialog.addEventListener('click', (e) => {
+      const rect = delDialog.getBoundingClientRect();
+      const inside = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+      if (!inside) delDialog.close();
     });
   })();
 </script>
