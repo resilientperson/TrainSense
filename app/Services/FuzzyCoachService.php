@@ -245,6 +245,11 @@ class FuzzyCoachService
                 $daysLabel = $daysSinceLast !== null ? "{$daysSinceLast} hari" : 'lebih dari 14 hari';
                 $overrideReasons[] = "Sudah jeda latihan selama {$daysLabel}; mulai kembali secara bertahap dengan sesi ringan.";
             }
+            if ($overLevelLimit) {
+                $zone = $this->lowerZone($zone, 'EASY');
+                $fmtMax = number_format($hi, 0, ',', '.');
+                $overrideReasons[] = "Beban 7 hari melebihi batas atas level ({$fmtMax} AU) saat riwayat masih di bawah 21 hari, zona dibatasi paling tinggi Easy.";
+            }
             if ($poorSleepStreak) {
                 $zone = $this->lowerZone($zone, 'EASY');
                 $overrideReasons[] = 'Kualitas tidur kurang baik (≤ 4) selama 2 hari kalender berturut-turut, zona dibatasi paling tinggi Easy.';
@@ -551,16 +556,18 @@ class FuzzyCoachService
             $fatigueIndex = max(2.0, round($baseFatigue - ($restDays * 1.0), 1));
         }
 
-        // Aturan pengaman berbasis HARI KALENDER berturut-turut
+        // Aturan pengaman berbasis HARI KALENDER berturut-turut (hanya aktif jika berakhir hari ini atau kemarin)
         $poorSleepStreak = $this->hasConsecutiveCalendarDays(
             $logs7d,
             2,
+            $date,
             fn (Collection $dayLogs) => (int) $dayLogs->min('sleep_quality') <= 4
         );
 
         $heavyRpeStreak = $this->hasConsecutiveCalendarDays(
             $logs7d,
             3,
+            $date,
             fn (Collection $dayLogs) => (int) $dayLogs->max('rpe') >= 8
         );
 
@@ -604,10 +611,10 @@ class FuzzyCoachService
     }
 
     /**
-     * Cek apakah terdapat N hari kalender berturut-turut (berakhir pada tanggal sesi terbaru)
-     * yang memenuhi kondisi tertentu.
+     * Cek apakah terdapat N hari kalender berturut-turut yang masih aktif
+     * (berakhir pada hari ini atau kemarin) dan memenuhi kondisi tertentu.
      */
-    private function hasConsecutiveCalendarDays(Collection $logs, int $days, callable $predicate): bool
+    private function hasConsecutiveCalendarDays(Collection $logs, int $days, Carbon $refDate, callable $predicate): bool
     {
         if ($logs->isEmpty()) {
             return false;
@@ -617,6 +624,11 @@ class FuzzyCoachService
         /** @var WorkoutLog $latest */
         $latest = $logs->first();
         $anchor = $latest->workout_date->copy()->startOfDay();
+
+        // Jika sudah istirahat >= 2 hari penuh, rentetan lama dianggap sudah berakhir
+        if ($anchor->lessThan($refDate->copy()->subDay())) {
+            return false;
+        }
 
         for ($offset = 0; $offset < $days; $offset++) {
             $key = $anchor->copy()->subDays($offset)->toDateString();
@@ -674,7 +686,7 @@ class FuzzyCoachService
     {
         return match ($out) {
             'R' => 60.0 - 40.0 * $alpha,
-            'S' => 38.0 + 30.5 * $alpha,
+            'S' => 55.0 - 12.0 * $alpha,
             'T' => 60.0 + 35.0 * $alpha,
             default => 50.0,
         };
@@ -769,7 +781,7 @@ class FuzzyCoachService
             return "{$sportLead}tercatat latihan berat selama 3 hari berturut-turut. Besok jadwalkan pemulihan aktif 25 menit seperti jalan santai atau peregangan ringan (skala 1–4) agar otot pulih optimal.";
         }
 
-        if ($overLevelLimit) {
+        if ($overLevelLimit && $zone !== 'ISTIRAHAT') {
             return "{$sportLead}beban 7 hari ({$fmtLoad} AU) sudah melewati batas atas levelmu ({$fmtMax} AU). Karena riwayat latihan masih di bawah 21 hari, jaga tempo dengan sesi ringan besok.{$targetTail}";
         }
 

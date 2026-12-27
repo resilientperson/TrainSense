@@ -170,4 +170,31 @@ class FuzzyCoachServiceTest extends TestCase
         $this->assertStringContainsString('Persiapan lomba 10K', $res['prescription_text']);
         $this->assertStringContainsString('Tersisa 1 sesi lagi', $res['prescription_text']);
     }
+
+    public function test_score_does_not_increase_when_fatigue_rises_from_5_to_5_5(): void
+    {
+        $at5 = $this->service->evaluate(1500, 1.0, 5.0, 'Menengah');
+        $at55 = $this->service->evaluate(1500, 1.0, 5.5, 'Menengah');
+
+        $this->assertLessThanOrEqual($at5['readiness_score'], $at55['readiness_score']);
+    }
+
+    public function test_over_level_limit_lowers_normal_zone_and_preserves_istirahat_prescription(): void
+    {
+        // Beban > 1200 pada Pemula (< 21 hari) dengan lelah rendah -> zona diturunkan maksimal ke EASY
+        $over = $this->service->evaluate(1300, 1.0, 2.0, 'Pemula', [
+            'acwr_ready' => false,
+            'data_age_days' => 5,
+        ]);
+        $this->assertTrue($over['safety_flags']['over_level_limit']);
+        $this->assertSame('EASY', $over['zone']);
+
+        // Jika zona sudah ISTIRAHAT, saran tetap Istirahat (tidak kontradiktif menyarankan sesi ringan)
+        $rest = $this->service->evaluate(2000, 1.0, 9.5, 'Pemula', [
+            'acwr_ready' => false,
+            'data_age_days' => 5,
+        ]);
+        $this->assertSame('ISTIRAHAT', $rest['zone']);
+        $this->assertStringContainsString('pemulihan penuh', strtolower($rest['prescription_text']));
+    }
 }

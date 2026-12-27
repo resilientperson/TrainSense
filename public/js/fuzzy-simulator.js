@@ -207,7 +207,7 @@
   let debounceTimer = null;
   let controller = null;
 
-  async function requestSimulation() {
+  async function requestSimulation(applyCurrentGuardrails = false) {
     if (!simulateUrl) return;
     if (controller) controller.abort();
     controller = new AbortController();
@@ -224,6 +224,7 @@
           acute_load_7d: state.load,
           acwr: state.acwr,
           fatigue_index: state.fat,
+          apply_current_guardrails: applyCurrentGuardrails,
         }),
         signal: controller.signal,
       });
@@ -237,19 +238,23 @@
     }
   }
 
-  function scheduleSimulation() {
+  function scheduleSimulation(applyCurrentGuardrails = false) {
     $('vLoad').textContent = Math.round(state.load);
     $('vAcwr').textContent = f2(state.acwr);
     $('vFat').textContent = state.fat.toFixed(1);
     clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(requestSimulation, 100);
+    debounceTimer = setTimeout(() => requestSimulation(applyCurrentGuardrails), 100);
   }
 
   function setState(v, id) {
     Object.assign(state, v);
     Object.keys(els).forEach((k) => { els[k].value = state[k]; });
     scenariosEl.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
-    scheduleSimulation();
+    if (id === 'today') {
+      renderResult(BOOT.initialResult);
+      return;
+    }
+    scheduleSimulation(false);
   }
 
   Object.keys(els).forEach((k) =>

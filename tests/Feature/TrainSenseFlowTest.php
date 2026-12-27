@@ -727,4 +727,56 @@ class TrainSenseFlowTest extends TestCase
         $res->assertSessionDoesntHaveErrors();
         $this->assertStringNotContainsString('laravel.log', (string) session('status'));
     }
+
+    public function test_old_heavy_streak_expires_after_4_rest_days(): void
+    {
+        $user = User::factory()->create([
+            'onboarding_completed' => true,
+            'level' => 'Menengah',
+        ]);
+        $today = Carbon::today('Asia/Jakarta');
+
+        // 3 hari berat pada 6, 5, 4 hari lalu -> sudah istirahat 4 hari penuh
+        foreach ([6, 5, 4] as $d) {
+            WorkoutLog::create([
+                'user_id' => $user->id,
+                'workout_date' => $today->copy()->subDays($d)->toDateString(),
+                'sport_type' => 'Lari',
+                'duration_min' => 40,
+                'rpe' => 8,
+                'sleep_quality' => 7,
+            ]);
+        }
+
+        $rec = app(\App\Services\FuzzyCoachService::class)->recalculateForUser($user, $today);
+        $this->assertFalse($rec->fuzzy_trace_json['safety_flags']['heavy_rpe_streak']);
+    }
+
+    public function test_simulator_inherits_current_user_guardrails_on_initial_load(): void
+    {
+        $user = User::factory()->create([
+            'onboarding_completed' => true,
+            'level' => 'Menengah',
+        ]);
+        $today = Carbon::today('Asia/Jakarta');
+
+        // Buat 2 hari tidur buruk berturut-turut sehingga pengaman menurunkan zona ke EASY
+        foreach ([1, 0] as $d) {
+            WorkoutLog::create([
+                'user_id' => $user->id,
+                'workout_date' => $today->copy()->subDays($d)->toDateString(),
+                'sport_type' => 'Lari',
+                'duration_min' => 25,
+                'rpe' => 4,
+                'sleep_quality' => 3,
+            ]);
+        }
+
+        $rec = app(\App\Services\FuzzyCoachService::class)->recalculateForUser($user, $today);
+        $this->assertSame('EASY', $rec->zone);
+
+        $simPage = $this->actingAs($user)->get('/simulasi-fuzzy');
+        $simPage->assertOk();
+        $simPage->assertSee('ZONA EASY');
+    }
 }
