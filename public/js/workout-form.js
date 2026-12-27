@@ -111,10 +111,20 @@
     if (!validDur || !dateInput.value || !previewUrl) return;
 
     const sport = form.querySelector('input[name="sport_type"]:checked')?.value || 'Lari';
+    const excludeId = form.dataset.excludeId ? parseInt(form.dataset.excludeId, 10) : null;
     if (controller) controller.abort();
     controller = new AbortController();
 
     try {
+      const payload = {
+        sport_type: sport,
+        workout_date: dateInput.value,
+        duration_min: duration,
+        rpe,
+        sleep_quality: sleepVal,
+      };
+      if (excludeId) payload.exclude_id = excludeId;
+
       const res = await fetch(previewUrl, {
         method: 'POST',
         headers: {
@@ -122,13 +132,7 @@
           Accept: 'application/json',
           'X-CSRF-TOKEN': csrf,
         },
-        body: JSON.stringify({
-          sport_type: sport,
-          workout_date: dateInput.value,
-          duration_min: duration,
-          rpe,
-          sleep_quality: sleepVal,
-        }),
+        body: JSON.stringify(payload),
         signal: controller.signal,
       });
       if (!res.ok) return;

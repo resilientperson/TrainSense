@@ -37,27 +37,11 @@
   .metric p { font-size: 13px; color: var(--muted); }
 
   .split { display: grid; grid-template-columns: 65fr 35fr; gap: 16px; }
-  .chart { display: grid; grid-template-columns: 44px 1fr; gap: 8px; height: 240px; }
-  .y-axis { display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: var(--muted); text-align: right; padding-bottom: 24px; }
-  .plot { position: relative; display: flex; flex-direction: column; }
-  .grid-lines { position: absolute; inset: 0 0 24px 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
-  .grid-lines span { border-top: 1px dashed var(--border); }
-  .bars { position: relative; flex: 1; display: flex; align-items: flex-end; justify-content: space-around; gap: 8px; }
-  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 6px; max-width: 56px; }
-  .bar-col .val { font-size: 11px; color: var(--text); font-weight: 500; }
-  .bar { width: 100%; background: var(--primary); border-radius: 6px 6px 0 0; transform-origin: bottom; animation: grow 0.6s cubic-bezier(.2,.8,.2,1) both; }
-  .bar.zero { background: var(--border); height: 3px !important; border-radius: 2px; }
-  .bar-col.today .bar { box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--primary); }
-  @keyframes grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-  .x-axis { display: flex; justify-content: space-around; gap: 8px; height: 24px; align-items: flex-end; font-size: 12px; color: var(--muted); }
-  .x-axis span { flex: 1; text-align: center; max-width: 56px; }
-  .x-axis span.today { color: var(--primary); font-weight: 600; }
+  .chart-canvas-wrap { position: relative; height: 240px; width: 100%; }
   .chart-tabs { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; padding: 2px; background: #F8FAFC; gap: 2px; }
   .chart-tabs button { font: inherit; font-size: 12px; font-weight: 500; padding: 4px 10px; border: none; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
   .chart-tabs button[aria-pressed="true"] { background: var(--card); color: var(--primary); font-weight: 600; box-shadow: 0 1px 2px rgba(15,23,42,.08); }
-  .chart-panel[hidden] { display: none; }
-  .bar-col.wide { max-width: 88px; }
-  .x-axis span.wide { max-width: 88px; }
+  .icon-btn.edit:hover { color: var(--primary); background: #EEF2FA; border-color: #C7D2E6; }
 
   .checklist { list-style: none; display: flex; flex-direction: column; }
   .checklist li { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
@@ -231,56 +215,8 @@
       </div>
     </div>
 
-    <div class="chart chart-panel" id="chart-7d" role="img" aria-label="Diagram batang beban latihan 7 hari terakhir">
-      <div class="y-axis mono" aria-hidden="true">
-        <span>{{ $chartMax }}</span>
-        <span>{{ (int) ($chartMax * 0.75) }}</span>
-        <span>{{ (int) ($chartMax * 0.5) }}</span>
-        <span>{{ (int) ($chartMax * 0.25) }}</span>
-        <span>0</span>
-      </div>
-      <div class="plot" aria-hidden="true">
-        <div class="grid-lines"><span></span><span></span><span></span><span></span><span></span></div>
-        <div class="bars">
-          @foreach ($weekBars as $idx => $bar)
-            <div class="bar-col{{ $bar['today'] ? ' today' : '' }}">
-              <span class="val mono">{{ $bar['value'] ?: '–' }}</span>
-              <div class="bar{{ $bar['value'] ? '' : ' zero' }}" style="height:{{ $bar['value'] ? ($bar['value'] / $chartMax) * 100 : 0 }}%;animation-delay:{{ 0.35 + $idx * 0.06 }}s"></div>
-            </div>
-          @endforeach
-        </div>
-        <div class="x-axis">
-          @foreach ($weekBars as $bar)
-            <span class="{{ $bar['today'] ? 'today' : '' }}">{{ $bar['day'] }}</span>
-          @endforeach
-        </div>
-      </div>
-    </div>
-
-    <div class="chart chart-panel" id="chart-28d" hidden role="img" aria-label="Diagram batang beban latihan mingguan 28 hari terakhir">
-      <div class="y-axis mono" aria-hidden="true">
-        <span>{{ $monthChartMax }}</span>
-        <span>{{ (int) ($monthChartMax * 0.75) }}</span>
-        <span>{{ (int) ($monthChartMax * 0.5) }}</span>
-        <span>{{ (int) ($monthChartMax * 0.25) }}</span>
-        <span>0</span>
-      </div>
-      <div class="plot" aria-hidden="true">
-        <div class="grid-lines"><span></span><span></span><span></span><span></span><span></span></div>
-        <div class="bars">
-          @foreach ($monthBars as $idx => $bar)
-            <div class="bar-col wide{{ $bar['current'] ? ' today' : '' }}">
-              <span class="val mono">{{ $bar['value'] ? number_format($bar['value'], 0, ',', '.') : '–' }}</span>
-              <div class="bar{{ $bar['value'] ? '' : ' zero' }}" style="height:{{ $bar['value'] ? ($bar['value'] / $monthChartMax) * 100 : 0 }}%;animation-delay:{{ 0.1 + $idx * 0.06 }}s"></div>
-            </div>
-          @endforeach
-        </div>
-        <div class="x-axis">
-          @foreach ($monthBars as $bar)
-            <span class="wide{{ $bar['current'] ? ' today' : '' }}">{{ $bar['label'] }}</span>
-          @endforeach
-        </div>
-      </div>
+    <div class="chart-canvas-wrap">
+      <canvas id="loadTrendChart" aria-label="Grafik tren beban latihan"></canvas>
     </div>
   </article>
 
@@ -351,6 +287,9 @@
             <td class="num mono">{{ $s->sleep_quality }}/10</td>
             <td class="num mono"><strong>{{ number_format($s->session_load, 0, ',', '.') }}</strong></td>
             <td class="num">
+              <a class="icon-btn edit" href="{{ route('workouts.edit', $s) }}" aria-label="Edit sesi {{ $s->sport_type }} {{ $s->workout_date->toDateString() }}" title="Edit sesi">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </a>
               <form method="POST" action="{{ route('workouts.destroy', $s) }}" style="display:inline" onsubmit="return confirm('Hapus sesi {{ $s->sport_type }} pada {{ $s->workout_date->locale('id')->translatedFormat('j M Y') }}?')">
                 @csrf
                 @method('DELETE')
@@ -399,16 +338,82 @@
   @endif
 </section>
 @push('scripts')
+@php
+  $chartPayload = [
+      'd7' => [
+          'labels' => array_column($weekBars, 'day'),
+          'values' => array_column($weekBars, 'value'),
+          'max' => $chartMax,
+      ],
+      'd28' => [
+          'labels' => array_column($monthBars, 'label'),
+          'values' => array_column($monthBars, 'value'),
+          'max' => $monthChartMax,
+      ],
+  ];
+@endphp
+<script id="chartData" type="application/json">@json($chartPayload)</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script>
   (() => {
+    const dataEl = document.getElementById('chartData');
+    const canvas = document.getElementById('loadTrendChart');
+    if (!dataEl || !canvas || typeof Chart === 'undefined') return;
+
+    const payload = JSON.parse(dataEl.textContent);
+    const makeColors = (len) => Array.from({ length: len }, (_, i) => (i === len - 1 ? '#1E3A8A' : '#3B5998'));
+
+    const chart = new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels: payload.d7.labels,
+        datasets: [{
+          label: 'Beban Latihan (AU)',
+          data: payload.d7.values,
+          backgroundColor: makeColors(payload.d7.values.length),
+          borderRadius: 6,
+          maxBarThickness: 48,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => `${Number(ctx.parsed.y).toLocaleString('id-ID')} AU`,
+            },
+          },
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: '#64748B', font: { family: 'IBM Plex Sans', size: 12 } },
+          },
+          y: {
+            beginAtZero: true,
+            suggestedMax: payload.d7.max,
+            border: { display: false },
+            grid: { color: '#E2E8F0' },
+            ticks: { color: '#64748B', font: { family: 'IBM Plex Mono', size: 11 } },
+          },
+        },
+      },
+    });
+
     const btns = document.querySelectorAll('[data-chart-tab]');
     const sub = document.getElementById('chartSubtitle');
     btns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        const target = btn.dataset.chartTab;
+        const key = btn.dataset.chartTab === '28d' ? 'd28' : 'd7';
+        const ds = payload[key];
         btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-        document.getElementById('chart-7d').hidden = target !== '7d';
-        document.getElementById('chart-28d').hidden = target !== '28d';
+        chart.data.labels = ds.labels;
+        chart.data.datasets[0].data = ds.values;
+        chart.data.datasets[0].backgroundColor = makeColors(ds.values.length);
+        chart.options.scales.y.suggestedMax = ds.max;
+        chart.update();
         if (sub && btn.dataset.subtitle) sub.textContent = btn.dataset.subtitle;
       });
     });

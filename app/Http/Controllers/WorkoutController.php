@@ -60,13 +60,15 @@ class WorkoutController extends Controller
             'duration_min' => ['required', 'integer', 'min:5', 'max:300'],
             'rpe' => ['required', 'integer', 'min:1', 'max:10'],
             'sleep_quality' => ['required', 'integer', 'min:1', 'max:10'],
+            'exclude_id' => ['nullable', 'integer'],
         ]);
 
         /** @var User $user */
         $user = $request->user();
+        $excludeId = isset($data['exclude_id']) ? (int) $data['exclude_id'] : null;
 
         return response()->json(
-            $fuzzy->previewWorkoutForUser($user, $data, $today)
+            $fuzzy->previewWorkoutForUser($user, $data, $today, $excludeId)
         );
     }
 
@@ -92,6 +94,57 @@ class WorkoutController extends Controller
         return redirect()->route('workouts.create')
             ->with('new_workout_id', $workout->id)
             ->with('toast', "Sesi {$workout->sport_type} {$workout->duration_min} mnt tersimpan · {$fmtLoad} AU");
+    }
+
+    public function edit(Request $request, WorkoutLog $workout, FuzzyCoachService $fuzzy): View
+    {
+        if ($workout->user_id !== $request->user()->id) {
+            abort(403, 'Anda tidak memiliki izin mengubah sesi ini.');
+        }
+
+        /** @var User $user */
+        $user = $request->user();
+        $today = Carbon::today('Asia/Jakarta');
+
+        $initialPreview = $fuzzy->previewWorkoutForUser($user, [
+            'sport_type' => old('sport_type', $workout->sport_type),
+            'workout_date' => old('workout_date', $workout->workout_date->toDateString()),
+            'duration_min' => (int) old('duration_min', $workout->duration_min),
+            'rpe' => (int) old('rpe', $workout->rpe),
+            'sleep_quality' => (int) old('sleep_quality', $workout->sleep_quality),
+        ], $today, $workout->id);
+
+        return view('workouts.edit', [
+            'user' => $user,
+            'workout' => $workout,
+            'sportTypes' => WorkoutLog::SPORT_TYPES,
+            'initialPreview' => $initialPreview,
+            'todayIso' => $today->toDateString(),
+        ]);
+    }
+
+    public function update(StoreWorkoutRequest $request, WorkoutLog $workout, FuzzyCoachService $fuzzy): RedirectResponse
+    {
+        if ($workout->user_id !== $request->user()->id) {
+            abort(403, 'Anda tidak memiliki izin mengubah sesi ini.');
+        }
+
+        $data = $request->validated();
+        $workout->update([
+            'workout_date' => $data['workout_date'],
+            'sport_type' => $data['sport_type'],
+            'duration_min' => $data['duration_min'],
+            'rpe' => $data['rpe'],
+            'sleep_quality' => $data['sleep_quality'],
+            'notes' => $data['notes'] ?? null,
+        ]);
+
+        $fuzzy->recalculateForUser($request->user());
+
+        $fmtLoad = number_format($workout->session_load, 0, ',', '.');
+
+        return redirect()->route('dashboard')
+            ->with('toast', "Sesi {$workout->sport_type} diperbarui ({$fmtLoad} AU) dan kesiapan dihitung ulang.");
     }
 
     public function destroy(Request $request, WorkoutLog $workout, FuzzyCoachService $fuzzy): RedirectResponse

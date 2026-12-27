@@ -9,7 +9,7 @@
   legend { font-weight: 600; font-size: 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; float: left; margin-bottom: 12px; }
   legend + * { clear: both; }
 
-  .sports { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .sports { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
   .sport-chip input, .rpe-cell input { position: absolute; opacity: 0; pointer-events: none; }
   .sport-chip span { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 8px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; font-weight: 500; color: var(--muted); text-align: center; transition: border-color .15s, background .15s, color .15s; }
   .sport-chip svg { width: 22px; height: 22px; }
@@ -90,6 +90,7 @@
     'Sepeda' => '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l2 7M9 6h3"/>',
     'Renang' => '<path d="M3 17c2 0 2-1.5 4.5-1.5S9.5 17 12 17s2-1.5 4.5-1.5S18.5 17 21 17M7 13l4-5 4 3M16 7.5a1.5 1.5 0 1 0 0-.01"/>',
     'Futsal' => '<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/>',
+    'Lainnya' => '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
   ];
   $selectedSport = old('sport_type', 'Lari');
   $selectedRpe = (int) old('rpe', 7);

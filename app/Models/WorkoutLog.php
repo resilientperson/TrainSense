@@ -33,7 +33,7 @@ class WorkoutLog extends Model
 {
     use HasFactory;
 
-    public const SPORT_TYPES = ['Lari', 'Gym', 'Sepeda', 'Renang', 'Futsal'];
+    public const SPORT_TYPES = ['Lari', 'Gym', 'Sepeda', 'Renang', 'Futsal', 'Lainnya'];
 
     protected function casts(): array
     {

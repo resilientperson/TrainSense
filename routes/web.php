@@ -37,6 +37,8 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::get('/catat-latihan', [WorkoutController::class, 'create'])->name('workouts.create');
     Route::post('/catat-latihan/pratinjau', [WorkoutController::class, 'preview'])->name('workouts.preview');
     Route::post('/catat-latihan', [WorkoutController::class, 'store'])->name('workouts.store');
+    Route::get('/latihan/{workout}/edit', [WorkoutController::class, 'edit'])->name('workouts.edit');
+    Route::put('/latihan/{workout}', [WorkoutController::class, 'update'])->name('workouts.update');
     Route::delete('/latihan/{workout}', [WorkoutController::class, 'destroy'])->name('workouts.destroy');
 
     Route::get('/simulasi-fuzzy', [FuzzySimulationController::class, 'index'])->name('fuzzy.index');

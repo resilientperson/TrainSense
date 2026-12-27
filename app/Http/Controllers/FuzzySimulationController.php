@@ -19,7 +19,7 @@ class FuzzySimulationController extends Controller
 
         $rec = $fuzzy->getCurrentRecommendation($user, $today);
         $level = $user->level ?? 'Menengah';
-        $levelRange = $fuzzy->getLevelRange($level);
+        $levelRange = $fuzzy->getEffectiveRangeForUser($user);
         $trace = $rec->fuzzy_trace_json ?? [];
         $acwrReady = (bool) ($trace['inputs']['acwr_ready'] ?? true);
 
@@ -28,7 +28,9 @@ class FuzzySimulationController extends Controller
             (float) $rec->acwr,
             (float) $rec->fatigue_index,
             $level,
-            ['acwr_ready' => $acwrReady]
+            ['acwr_ready' => $acwrReady],
+            null,
+            $levelRange
         );
 
         return view('fuzzy.index', [
@@ -51,12 +53,16 @@ class FuzzySimulationController extends Controller
         /** @var User $user */
         $user = $request->user();
         $level = $user->level ?? 'Menengah';
+        $levelRange = $fuzzy->getEffectiveRangeForUser($user);
 
         $result = $fuzzy->evaluate(
             (float) $data['acute_load_7d'],
             (float) $data['acwr'],
             (float) $data['fatigue_index'],
-            $level
+            $level,
+            [],
+            null,
+            $levelRange
         );
 
         return response()->json($result);

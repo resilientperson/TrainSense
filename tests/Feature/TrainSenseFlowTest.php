@@ -420,4 +420,62 @@ class TrainSenseFlowTest extends TestCase
         $this->assertCount(27, $res['all_rules']);
         $this->assertSame(4, $res['active_count']);
     }
+
+    public function test_lainnya_sport_and_edit_workout_with_ownership_check(): void
+    {
+        $this->post('/login/demo');
+        $user = auth()->user();
+        $today = Carbon::today('Asia/Jakarta');
+
+        // Catat olahraga "Lainnya"
+        $this->post('/catat-latihan', [
+            'sport_type' => 'Lainnya',
+            'workout_date' => $today->toDateString(),
+            'duration_min' => 30,
+            'rpe' => 5,
+            'sleep_quality' => 8,
+            'notes' => 'Bulu tangkis sore',
+        ])->assertRedirect(route('workouts.create'));
+
+        $workout = WorkoutLog::where('sport_type', 'Lainnya')->firstOrFail();
+        $this->assertSame(150, $workout->session_load);
+
+        // Buka form edit & update sesi
+        $this->get(route('workouts.edit', $workout))->assertOk()->assertSee('Edit Sesi Latihan');
+        $this->put(route('workouts.update', $workout), [
+            'sport_type' => 'Lainnya',
+            'workout_date' => $today->toDateString(),
+            'duration_min' => 50,
+            'rpe' => 6,
+            'sleep_quality' => 8,
+            'notes' => 'Bulu tangkis 50 menit',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->assertSame(300, $workout->fresh()->session_load);
+
+        // User lain tidak boleh edit sesi ini (403)
+        $other = User::factory()->create(['onboarding_completed' => true, 'level' => 'Pemula']);
+        $this->actingAs($other)->get(route('workouts.edit', $workout))->assertForbidden();
+        $this->actingAs($other)->put(route('workouts.update', $workout), [
+            'sport_type' => 'Lari',
+            'workout_date' => $today->toDateString(),
+            'duration_min' => 20,
+            'rpe' => 4,
+            'sleep_quality' => 7,
+        ])->assertForbidden();
+    }
+
+    public function test_dashboard_renders_chartjs_and_persists_adaptive_load_columns(): void
+    {
+        $this->post('/login/demo');
+        $user = auth()->user()->fresh();
+
+        $this->assertSame(1500, $user->weekly_load_target);
+        $this->assertSame(1800, $user->fuzzy_max_load);
+
+        $this->get('/dashboard')
+            ->assertOk()
+            ->assertSee('loadTrendChart')
+            ->assertSee('chart.umd.min.js');
+    }
 }

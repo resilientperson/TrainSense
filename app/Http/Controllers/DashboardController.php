@@ -91,7 +91,7 @@ class DashboardController extends Controller
             ->orderByDesc('id')
             ->first();
 
-        $levelRange = $fuzzy->getLevelRange($user->level ?? 'Menengah');
+        $levelRange = $fuzzy->getEffectiveRangeForUser($user);
         $safety = $recommendation->fuzzy_trace_json['safety_flags'] ?? [
             'acwr_status' => $recommendation->acwr > 1.5 ? 'danger' : ($recommendation->acwr > 1.3 ? 'warn' : 'safe'),
             'acwr_label' => $recommendation->acwr > 1.5 ? 'Bahaya (>1.50)' : ($recommendation->acwr > 1.3 ? 'Waspada' : 'Aman'),

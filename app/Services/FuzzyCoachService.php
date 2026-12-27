@@ -58,6 +58,60 @@ class FuzzyCoachService
     }
 
     /**
+     * Hitung rentang beban adaptif (setelah umur data >= 28 hari).
+     * Jika chronic di luar rentang level, geser rentang mengikuti chronic maksimal 20% dari batas level,
+     * dengan lebar rentang tetap. Jika di dalam rentang, tidak diubah.
+     *
+     * @return array{lo: int, hi: int, adapted: bool, weekly_load_target: int, fuzzy_max_load: int}
+     */
+    public function computeAdaptiveRange(string $level, float $chronicLoad28d, int $dataAgeDays): array
+    {
+        [$baseLo, $baseHi] = $this->getLevelRange($level);
+        $width = $baseHi - $baseLo;
+
+        $lo = $baseLo;
+        $hi = $baseHi;
+        $adapted = false;
+
+        if ($dataAgeDays >= 28 && $chronicLoad28d > 0) {
+            if ($chronicLoad28d > $baseHi) {
+                $hi = (int) round(min($chronicLoad28d, $baseHi * 1.20));
+                $lo = $hi - $width;
+                $adapted = true;
+            } elseif ($chronicLoad28d < $baseLo) {
+                $lo = (int) round(max($chronicLoad28d, $baseLo * 0.80));
+                $hi = $lo + $width;
+                $adapted = true;
+            }
+        }
+
+        return [
+            'lo' => $lo,
+            'hi' => $hi,
+            'adapted' => $adapted,
+            'weekly_load_target' => (int) round(($lo + $hi) / 2),
+            'fuzzy_max_load' => $hi,
+        ];
+    }
+
+    /**
+     * Ambil rentang beban aktif user (memakai fuzzy_max_load jika sudah disesuaikan).
+     *
+     * @return array{0: int, 1: int}
+     */
+    public function getEffectiveRangeForUser(User $user): array
+    {
+        [$baseLo, $baseHi] = $this->getLevelRange($user->level ?? 'Menengah');
+        $width = $baseHi - $baseLo;
+
+        if ($user->fuzzy_max_load && $user->fuzzy_max_load > $width) {
+            return [$user->fuzzy_max_load - $width, (int) $user->fuzzy_max_load];
+        }
+
+        return [$baseLo, $baseHi];
+    }
+
+    /**
      * Ambil rekomendasi terbaru milik user untuk hari ini (Asia/Jakarta).
      * Otomatis hitung ulang jika belum ada atau rec_date bukan hari ini.
      */
@@ -83,8 +137,10 @@ class FuzzyCoachService
         string $level = 'Menengah',
         array $safetyFlags = [],
         ?string $lastSport = null,
+        ?array $customRange = null,
+        array $context = [],
     ): array {
-        [$lo, $hi] = $this->getLevelRange($level);
+        [$lo, $hi] = $customRange ?? $this->getLevelRange($level);
 
         $acwrReady = (bool) ($safetyFlags['acwr_ready'] ?? true);
         $dataAgeDays = isset($safetyFlags['data_age_days']) ? (int) $safetyFlags['data_age_days'] : self::MIN_DATA_DAYS_FOR_ACWR;
@@ -206,7 +262,10 @@ class FuzzyCoachService
             $hi,
             $poorSleepStreak,
             $heavyStreak,
-            $lastSport
+            $lastSport,
+            $context['goal'] ?? null,
+            isset($context['weekly_target']) ? (int) $context['weekly_target'] : null,
+            isset($context['sessions_7d']) ? (int) $context['sessions_7d'] : null
         );
 
         usort($activeRules, fn (array $a, array $b) => $b['alpha'] <=> $a['alpha']);
@@ -260,6 +319,12 @@ class FuzzyCoachService
         $date = ($refDate ? $refDate->copy() : Carbon::today('Asia/Jakarta'))->startOfDay();
         $computed = $this->computeMetricsFromLogs($user, $date);
 
+        // Simpan penyesuaian rentang otomatis ke profil user
+        $user->updateQuietly([
+            'weekly_load_target' => $computed['range']['weekly_load_target'],
+            'fuzzy_max_load' => $computed['range']['fuzzy_max_load'],
+        ]);
+
         $payload = [
             'acute_load_7d' => $computed['acute_load_7d'],
             'chronic_load_28d' => $computed['chronic_load_28d'],
@@ -293,8 +358,12 @@ class FuzzyCoachService
      * Pratinjau dampak sesi baru (tanpa menyimpan ke database),
      * memakai 100% logika agregasi dan fuzzy yang sama dengan recalculateForUser().
      */
-    public function previewWorkoutForUser(User $user, array $candidate, ?Carbon $refDate = null): array
-    {
+    public function previewWorkoutForUser(
+        User $user,
+        array $candidate,
+        ?Carbon $refDate = null,
+        ?int $excludeWorkoutId = null,
+    ): array {
         $date = ($refDate ? $refDate->copy() : Carbon::today('Asia/Jakarta'))->startOfDay();
         $before = $this->computeMetricsFromLogs($user, $date);
 
@@ -307,9 +376,9 @@ class FuzzyCoachService
             'sleep_quality' => (int) $candidate['sleep_quality'],
             'session_load' => (int) $candidate['duration_min'] * (int) $candidate['rpe'],
         ]);
-        $virtualLog->id = PHP_INT_MAX;
+        $virtualLog->id = $excludeWorkoutId ?? PHP_INT_MAX;
 
-        $after = $this->computeMetricsFromLogs($user, $date, $virtualLog);
+        $after = $this->computeMetricsFromLogs($user, $date, $virtualLog, $excludeWorkoutId);
 
         return [
             'session_load' => (int) $virtualLog->session_load,
@@ -332,16 +401,23 @@ class FuzzyCoachService
     /**
      * Agregasi metrik dari workout_logs (opsional menyertakan 1 sesi virtual untuk pratinjau).
      */
-    private function computeMetricsFromLogs(User $user, Carbon $date, ?WorkoutLog $extraLog = null): array
-    {
+    private function computeMetricsFromLogs(
+        User $user,
+        Carbon $date,
+        ?WorkoutLog $extraLog = null,
+        ?int $excludeWorkoutId = null,
+    ): array {
         $start7d = $date->copy()->subDays(6);
         $start28d = $date->copy()->subDays(27);
 
         // Cari tanggal sesi pertama milik user (<= $date) untuk umur data
-        $earliestDateStr = WorkoutLog::query()
+        $earliestQuery = WorkoutLog::query()
             ->where('user_id', $user->id)
-            ->whereDate('workout_date', '<=', $date->toDateString())
-            ->min('workout_date');
+            ->whereDate('workout_date', '<=', $date->toDateString());
+        if ($excludeWorkoutId !== null) {
+            $earliestQuery->where('id', '!=', $excludeWorkoutId);
+        }
+        $earliestDateStr = $earliestQuery->min('workout_date');
 
         $earliestDate = $earliestDateStr ? Carbon::parse($earliestDateStr, 'Asia/Jakarta')->startOfDay() : null;
         if ($extraLog && $extraLog->workout_date->lessThanOrEqualTo($date)) {
@@ -355,10 +431,14 @@ class FuzzyCoachService
         $acwrReady = $dataAgeDays >= self::MIN_DATA_DAYS_FOR_ACWR;
 
         /** @var Collection<int, WorkoutLog> $logs28d */
-        $logs28d = WorkoutLog::query()
+        $logsQuery = WorkoutLog::query()
             ->where('user_id', $user->id)
             ->whereDate('workout_date', '>=', $start28d->toDateString())
-            ->whereDate('workout_date', '<=', $date->toDateString())
+            ->whereDate('workout_date', '<=', $date->toDateString());
+        if ($excludeWorkoutId !== null) {
+            $logsQuery->where('id', '!=', $excludeWorkoutId);
+        }
+        $logs28d = $logsQuery
             ->orderByDesc('workout_date')
             ->orderByDesc('id')
             ->get();
@@ -421,19 +501,29 @@ class FuzzyCoachService
             fn (Collection $dayLogs) => (int) $dayLogs->max('rpe') >= 8
         );
 
+        $level = $user->level ?? 'Menengah';
+        $range = $this->computeAdaptiveRange($level, $chronicLoad28d, $dataAgeDays);
+
         $result = $this->evaluate(
             $acuteLoad7d,
             $acwr,
             $fatigueIndex,
-            $user->level ?? 'Menengah',
+            $level,
             [
                 'acwr_ready' => $acwrReady,
                 'data_age_days' => $dataAgeDays,
                 'poor_sleep_streak' => $poorSleepStreak,
                 'heavy_rpe_streak' => $heavyRpeStreak,
             ],
-            $latestLog?->sport_type
+            $latestLog?->sport_type,
+            [$range['lo'], $range['hi']],
+            [
+                'goal' => $user->goal,
+                'weekly_target' => $user->weekly_target,
+                'sessions_7d' => $logs7d->count(),
+            ]
         );
+        $result['inputs']['range_adapted'] = $range['adapted'];
 
         return [
             'acute_load_7d' => $acuteLoad7d,
@@ -442,6 +532,7 @@ class FuzzyCoachService
             'acwr_ready' => $acwrReady,
             'data_age_days' => $dataAgeDays,
             'fatigue_index' => $fatigueIndex,
+            'range' => $range,
             'result' => $result,
         ];
     }
@@ -571,14 +662,29 @@ class FuzzyCoachService
         bool $poorSleepStreak,
         bool $heavyStreak,
         ?string $lastSport = null,
+        ?string $goal = null,
+        ?int $weeklyTarget = null,
+        ?int $sessions7d = null,
     ): string {
         $fmtLoad = number_format($acuteLoad7d, 0, ',', '.');
         $fmtAcwr = number_format($acwr, 2, '.', '');
         $fmtMax = number_format($levelMax, 0, ',', '.');
         $sportLead = $lastSport ? "Pasca sesi {$lastSport} terakhir, " : '';
 
+        $targetTail = '';
+        if ($weeklyTarget && $sessions7d !== null) {
+            if ($sessions7d >= $weeklyTarget) {
+                $targetTail = " Target mingguan ({$sessions7d}/{$weeklyTarget} sesi) sudah tercapai, manfaatkan untuk pemulihan.";
+            } else {
+                $sisa = $weeklyTarget - $sessions7d;
+                $targetTail = " Tersisa {$sisa} sesi lagi untuk mencapai target {$weeklyTarget} sesi minggu ini.";
+            }
+        }
+
+        $goalTail = $goal ? " Tetap selaraskan dengan tujuanmu: {$goal}." : '';
+
         if ($acwrDanger) {
-            return "{$sportLead}lonjakan beban terlalu tinggi terdeteksi (rasio {$fmtAcwr}, beban 7 hari {$fmtLoad} AU). Ambil istirahat total besok, prioritaskan tidur 8 jam, hidrasi, dan peregangan ringan untuk mencegah cedera.";
+            return "{$sportLead}lonjakan beban terlalu tinggi terdeteksi (rasio {$fmtAcwr}, beban 7 hari {$fmtLoad} AU). Ambil istirahat total besok, prioritaskan tidur 8 jam, hidrasi, dan peregangan ringan.";
         }
 
         if ($poorSleepStreak) {
@@ -590,15 +696,15 @@ class FuzzyCoachService
         }
 
         if ($overLevelLimit) {
-            return "{$sportLead}beban 7 hari ({$fmtLoad} AU) sudah melewati batas atas levelmu ({$fmtMax} AU). Karena riwayat latihan masih di bawah 21 hari, jaga tempo dengan sesi ringan atau pemulihan aktif besok.";
+            return "{$sportLead}beban 7 hari ({$fmtLoad} AU) sudah melewati batas atas levelmu ({$fmtMax} AU). Karena riwayat latihan masih di bawah 21 hari, jaga tempo dengan sesi ringan besok.{$targetTail}";
         }
 
         return match ($zone) {
-            'ISTIRAHAT' => "{$sportLead}tubuh butuh pemulihan penuh (beban 7 hari {$fmtLoad} AU" . ($acwrReady ? ", rasio {$fmtAcwr}" : '') . '). Hindari latihan berat, prioritaskan tidur 8 jam, hidrasi, dan peregangan ringan bila perlu.',
-            'EASY' => "{$sportLead}beban 7 hari cukup padat ({$fmtLoad} AU). Besok lakukan pemulihan aktif 25–30 menit seperti jalan santai atau stretching dengan usaha ringan (skala 1–4).",
-            'NORMAL' => "{$sportLead}kondisi tubuh stabil (beban 7 hari {$fmtLoad} AU). Cocok untuk sesi latihan normal 45–60 menit dengan usaha sedang (skala 5–7). Tetap jaga pemanasan.",
-            'INTENSIF' => "{$sportLead}kesiapan tubuh tinggi (beban 7 hari {$fmtLoad} AU). Cocok untuk sesi interval atau latihan intensif (skala 8) selama beban mingguan tetap terkendali.",
-            default => 'Pertahankan pola latihan seimbang dengan pemanasan dan pemulihan yang cukup.',
+            'ISTIRAHAT' => "{$sportLead}tubuh butuh pemulihan penuh (beban 7 hari {$fmtLoad} AU" . ($acwrReady ? ", rasio {$fmtAcwr}" : '') . "). Hindari latihan berat, prioritaskan tidur 8 jam dan hidrasi.{$targetTail}",
+            'EASY' => "{$sportLead}beban 7 hari cukup padat ({$fmtLoad} AU). Besok lakukan pemulihan aktif 25–30 menit seperti jalan santai atau stretching dengan usaha ringan (skala 1–4).{$targetTail}{$goalTail}",
+            'NORMAL' => "{$sportLead}kondisi tubuh stabil (beban 7 hari {$fmtLoad} AU). Cocok untuk sesi latihan normal 45–60 menit dengan usaha sedang (skala 5–7).{$targetTail}{$goalTail}",
+            'INTENSIF' => "{$sportLead}kesiapan tubuh tinggi (beban 7 hari {$fmtLoad} AU). Cocok untuk sesi interval atau latihan intensif (skala 8) selama beban mingguan tetap terkendali.{$targetTail}{$goalTail}",
+            default => "Pertahankan pola latihan seimbang dengan pemanasan dan pemulihan yang cukup.{$goalTail}",
         };
     }
 }

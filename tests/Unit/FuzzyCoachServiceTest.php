@@ -123,4 +123,51 @@ class FuzzyCoachServiceTest extends TestCase
         $this->assertSame('EASY', $heavyGuard['zone']);
         $this->assertStringContainsString('Gym', $heavyGuard['prescription_text']);
     }
+
+    public function test_adaptive_range_shifts_up_or_down_max_20_percent_with_fixed_width_after_28_days(): void
+    {
+        // Data < 28 hari: tidak berubah
+        $young = $this->service->computeAdaptiveRange('Menengah', 2400, 27);
+        $this->assertFalse($young['adapted']);
+        $this->assertSame(1200, $young['lo']);
+        $this->assertSame(1800, $young['hi']);
+
+        // Data >= 28 hari, chronic di dalam rentang [1200, 1800]: tidak berubah
+        $inside = $this->service->computeAdaptiveRange('Menengah', 1500, 28);
+        $this->assertFalse($inside['adapted']);
+        $this->assertSame(1200, $inside['lo']);
+        $this->assertSame(1800, $inside['hi']);
+
+        // Data >= 28 hari, chronic di atas rentang (2500 > 1800): geser maks +20% (2160), lebar tetap 600 => [1560, 2160]
+        $above = $this->service->computeAdaptiveRange('Menengah', 2500, 30);
+        $this->assertTrue($above['adapted']);
+        $this->assertSame(2160, $above['hi']);
+        $this->assertSame(1560, $above['lo']);
+        $this->assertSame(600, $above['hi'] - $above['lo']);
+
+        // Data >= 28 hari, chronic di bawah rentang (700 < 1200): geser maks -20% (960), lebar tetap 600 => [960, 1560]
+        $below = $this->service->computeAdaptiveRange('Menengah', 700, 30);
+        $this->assertTrue($below['adapted']);
+        $this->assertSame(960, $below['lo']);
+        $this->assertSame(1560, $below['hi']);
+        $this->assertSame(600, $below['hi'] - $below['lo']);
+    }
+
+    public function test_prescription_includes_last_sport_goal_and_weekly_target(): void
+    {
+        $res = $this->service->evaluate(
+            1200,
+            1.02,
+            4.0,
+            'Menengah',
+            [],
+            'Sepeda',
+            null,
+            ['goal' => 'Persiapan lomba 10K', 'weekly_target' => 4, 'sessions_7d' => 3]
+        );
+
+        $this->assertStringContainsString('Sepeda', $res['prescription_text']);
+        $this->assertStringContainsString('Persiapan lomba 10K', $res['prescription_text']);
+        $this->assertStringContainsString('Tersisa 1 sesi lagi', $res['prescription_text']);
+    }
 }

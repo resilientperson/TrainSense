@@ -24,6 +24,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $rhr
  * @property array<int, string>|null $sports_json
  * @property int $weekly_target
+ * @property int|null $weekly_load_target
+ * @property int|null $fuzzy_max_load
  * @property string|null $goal
  * @property array<string, mixed>|null $preferences_json
  * @property bool $onboarding_completed
@@ -44,6 +46,8 @@ use Illuminate\Support\Carbon;
     'rhr',
     'sports_json',
     'weekly_target',
+    'weekly_load_target',
+    'fuzzy_max_load',
     'goal',
     'preferences_json',
     'onboarding_completed',
@@ -73,6 +77,8 @@ class User extends Authenticatable
             'rhr' => 'integer',
             'sports_json' => 'array',
             'weekly_target' => 'integer',
+            'weekly_load_target' => 'integer',
+            'fuzzy_max_load' => 'integer',
             'preferences_json' => 'array',
             'onboarding_completed' => 'boolean',
         ];
