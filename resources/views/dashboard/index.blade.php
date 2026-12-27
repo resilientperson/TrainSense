@@ -115,8 +115,17 @@
       'INTENSIF' => 'primary',
       default => 'safe',
   };
-  $acwrBadgeClass = $rec->acwr > 1.5 ? 'badge-danger' : ($rec->acwr > 1.3 ? 'badge-warn' : 'badge-safe');
-  $acwrBadgeLabel = $rec->acwr > 1.5 ? 'Bahaya' : ($rec->acwr > 1.3 ? 'Waspada' : 'Aman');
+  $acwrReady = (bool) ($safety['acwr_ready'] ?? true);
+  $acwrStatus = $safety['acwr_status'] ?? ($rec->acwr > 1.5 ? 'danger' : ($rec->acwr > 1.3 ? 'warn' : 'safe'));
+  $acwrBadgeClass = match ($acwrStatus) {
+      'danger' => 'badge-danger',
+      'warn' => 'badge-warn',
+      'info' => 'badge-primary',
+      default => 'badge-safe',
+  };
+  $acwrBadgeLabel = $safety['acwr_label'] ?? ($rec->acwr > 1.5 ? 'Bahaya' : ($rec->acwr > 1.3 ? 'Waspada' : 'Aman'));
+  $overrideApplied = (bool) ($safety['override_applied'] ?? false);
+  $overrideReason = $safety['override_reason'] ?? null;
   $recoveryLabel = match ($rec->zone) {
       'ISTIRAHAT' => 'Wajib Istirahat',
       'EASY' => 'Disarankan Easy',
@@ -154,7 +163,12 @@
     <h2 id="hero-title">Kesiapan Tubuh &amp; Saran Besok</h2>
     <div class="reco-box {{ $zoneTone }}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
-      <p>{{ $rec->prescription_text }}</p>
+      <div>
+        <p>{{ $rec->prescription_text }}</p>
+        @if ($overrideApplied && $overrideReason)
+          <p class="muted" style="font-size:12px;margin-top:6px"><strong>Catatan keamanan:</strong> {{ $overrideReason }}</p>
+        @endif
+      </div>
     </div>
     <div class="reco-meta">
       <span>Untuk: {{ $tomorrowLabel }}</span>
@@ -178,11 +192,21 @@
   </article>
   <article class="card metric reveal" style="animation-delay:.15s">
     <h3 class="card-title">Keseimbangan Beban</h3>
-    <div class="metric-value">
-      <b class="mono">{{ number_format($rec->acwr, 2) }}</b>
-      <span class="badge {{ $acwrBadgeClass }}">{{ $acwrBadgeLabel }}</span>
-    </div>
-    <p>Batas aman: <span class="mono">0.80–1.30</span></p>
+    @if ($acwrReady)
+      <div class="metric-value">
+        <b class="mono">{{ number_format($rec->acwr, 2) }}</b>
+        <span class="badge {{ $acwrBadgeClass }}">{{ $acwrBadgeLabel }}</span>
+      </div>
+      <p>Batas aman: <span class="mono">0.80–1.30</span></p>
+    @else
+      <div class="metric-value">
+        <b style="font-size:20px">Data belum cukup</b>
+        @if ($safety['over_level_limit'] ?? false)
+          <span class="badge badge-warn">Melebihi batas level</span>
+        @endif
+      </div>
+      <p>Butuh minimal 21 hari riwayat (saat ini {{ $rec->fuzzy_trace_json['inputs']['data_age_days'] ?? 0 }} hari)</p>
+    @endif
   </article>
   <article class="card metric reveal" style="animation-delay:.2s">
     <h3 class="card-title">Tingkat Kelelahan</h3>

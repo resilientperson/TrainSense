@@ -35,10 +35,12 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/catat-latihan', [WorkoutController::class, 'create'])->name('workouts.create');
+    Route::post('/catat-latihan/pratinjau', [WorkoutController::class, 'preview'])->name('workouts.preview');
     Route::post('/catat-latihan', [WorkoutController::class, 'store'])->name('workouts.store');
     Route::delete('/latihan/{workout}', [WorkoutController::class, 'destroy'])->name('workouts.destroy');
 
     Route::get('/simulasi-fuzzy', [FuzzySimulationController::class, 'index'])->name('fuzzy.index');
+    Route::post('/simulasi-fuzzy/hitung', [FuzzySimulationController::class, 'simulate'])->name('fuzzy.simulate');
 
     Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');

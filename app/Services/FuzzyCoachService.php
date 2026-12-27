@@ -6,6 +6,7 @@ use App\Models\CoachingRecommendation;
 use App\Models\User;
 use App\Models\WorkoutLog;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 
 class FuzzyCoachService
 {
@@ -14,6 +15,9 @@ class FuzzyCoachService
         'Menengah' => [1200, 1800],
         'Lanjut' => [1800, 2600],
     ];
+
+    public const MIN_DATA_DAYS_FOR_ACWR = 21;
+    public const NEUTRAL_ACWR = 1.0;
 
     /**
      * 27 aturan IF-THEN: RULES[beban][acwr][kelelahan]
@@ -36,6 +40,13 @@ class FuzzyCoachService
         'T' => ['name' => 'Tinggi', 'badge' => 'safe'],
     ];
 
+    private const ZONE_RANK = [
+        'ISTIRAHAT' => 0,
+        'EASY' => 1,
+        'NORMAL' => 2,
+        'INTENSIF' => 3,
+    ];
+
     /**
      * Rentang normal beban mingguan [lo, hi] berdasarkan level kebugaran user.
      *
@@ -44,6 +55,22 @@ class FuzzyCoachService
     public function getLevelRange(string $level): array
     {
         return self::LEVEL_RANGES[$level] ?? self::LEVEL_RANGES['Menengah'];
+    }
+
+    /**
+     * Ambil rekomendasi terbaru milik user untuk hari ini (Asia/Jakarta).
+     * Otomatis hitung ulang jika belum ada atau rec_date bukan hari ini.
+     */
+    public function getCurrentRecommendation(User $user, ?Carbon $refDate = null): CoachingRecommendation
+    {
+        $today = ($refDate ? $refDate->copy() : Carbon::today('Asia/Jakarta'))->startOfDay();
+        $rec = $user->latestRecommendation;
+
+        if (! $rec || $rec->rec_date->toDateString() !== $today->toDateString()) {
+            return $this->recalculateForUser($user, $today);
+        }
+
+        return $rec;
     }
 
     /**
@@ -59,7 +86,11 @@ class FuzzyCoachService
     ): array {
         [$lo, $hi] = $this->getLevelRange($level);
 
-        $evalAcwr = max(0.4, min(2.0, $acwr));
+        $acwrReady = (bool) ($safetyFlags['acwr_ready'] ?? true);
+        $dataAgeDays = isset($safetyFlags['data_age_days']) ? (int) $safetyFlags['data_age_days'] : self::MIN_DATA_DAYS_FOR_ACWR;
+
+        $effectiveAcwr = $acwrReady ? $acwr : self::NEUTRAL_ACWR;
+        $evalAcwr = max(0.4, min(2.0, $effectiveAcwr));
         $evalFatigue = max(0.0, min(10.0, $fatigueIndex));
         $evalLoad = max(0.0, $acuteLoad7d);
 
@@ -83,6 +114,7 @@ class FuzzyCoachService
         ];
 
         // Langkah 2: Inferensi (27 aturan IF-THEN dengan operator MIN)
+        $allRules = [];
         $activeRules = [];
         $ruleId = 0;
 
@@ -92,25 +124,28 @@ class FuzzyCoachService
                     $ruleId++;
                     $out = self::RULES[$i][$j][$k];
                     $alpha = min($muLoad[$i], $muAcwr[$j], $muFatigue[$k]);
+                    $z = $alpha > 0 ? $this->inverseOutput($out, $alpha) : null;
 
-                    if ($alpha <= 0) {
-                        continue;
-                    }
-
-                    $z = $this->inverseOutput($out, $alpha);
-
-                    $activeRules[] = [
+                    $rule = [
                         'id' => $ruleId,
                         'code' => 'R' . $ruleId,
+                        'i' => $i,
+                        'j' => $j,
+                        'k' => $k,
                         'load_set' => self::LOAD_NAMES[$i],
                         'acwr_set' => self::ACWR_NAMES[$j],
                         'fatigue_set' => self::FATIGUE_NAMES[$k],
                         'output' => $out,
                         'output_name' => self::OUTPUT_META[$out]['name'],
                         'alpha' => round($alpha, 6),
-                        'z' => round($z, 4),
-                        'alpha_z' => round($alpha * $z, 6),
+                        'z' => $z !== null ? round($z, 4) : null,
+                        'alpha_z' => $z !== null ? round($alpha * $z, 6) : null,
                     ];
+
+                    $allRules[] = $rule;
+                    if ($alpha > 0) {
+                        $activeRules[] = $rule;
+                    }
                 }
             }
         }
@@ -127,24 +162,48 @@ class FuzzyCoachService
         $readinessScore = round($rawScore, 1);
 
         // Mapping zona awal dari skor z*
-        $zone = $this->zoneFromScore($readinessScore);
+        $originalZone = $this->zoneFromScore($readinessScore);
+        $zone = $originalZone;
 
-        // Aturan pengaman (Safety Guardrails)
-        $acwrDanger = $acwr > 1.50;
+        // Aturan pengaman (Safety Guardrails) — hanya boleh MENURUNKAN zona, tidak pernah menaikkan
+        $acwrDanger = $acwrReady && $acwr > 1.50;
+        $overLevelLimit = ! $acwrReady && $acuteLoad7d > $hi;
         $poorSleepStreak = (bool) ($safetyFlags['poor_sleep_streak'] ?? false);
         $heavyStreak = (bool) ($safetyFlags['heavy_rpe_streak'] ?? false);
-        $safetyTriggered = $acwrDanger || $poorSleepStreak || $heavyStreak;
 
-        $originalZone = $zone;
-        if ($safetyTriggered && in_array($zone, ['NORMAL', 'INTENSIF'], true)) {
-            $zone = $acwrDanger ? 'ISTIRAHAT' : 'EASY';
+        $overrideReasons = [];
+        if ($acwrDanger) {
+            $zone = $this->lowerZone($zone, 'ISTIRAHAT');
+            $overrideReasons[] = 'Rasio beban melebihi batas bahaya (> 1.50), sehingga zona diturunkan ke Istirahat.';
+        }
+        if ($poorSleepStreak) {
+            $zone = $this->lowerZone($zone, 'EASY');
+            $overrideReasons[] = 'Kualitas tidur kurang baik (≤ 4) selama 2 hari kalender berturut-turut, zona dibatasi paling tinggi Easy.';
+        }
+        if ($heavyStreak) {
+            $zone = $this->lowerZone($zone, 'EASY');
+            $overrideReasons[] = 'Latihan berat (intensitas ≥ 8) selama 3 hari kalender berturut-turut, zona dibatasi paling tinggi Easy.';
+        }
+
+        $overrideApplied = $originalZone !== $zone;
+        $overrideReason = $overrideApplied ? implode(' ', $overrideReasons) : null;
+
+        if (! $acwrReady) {
+            $acwrStatus = $overLevelLimit ? 'warn' : 'info';
+            $acwrLabel = $overLevelLimit ? 'Melebihi batas level' : 'Data belum cukup';
+        } else {
+            $acwrStatus = $acwr > 1.50 ? 'danger' : ($acwr > 1.30 ? 'warn' : 'safe');
+            $acwrLabel = $acwr > 1.50 ? 'Bahaya (>1.50)' : ($acwr > 1.30 ? 'Waspada (1.31–1.50)' : 'Aman');
         }
 
         $prescription = $this->buildPrescription(
             $zone,
             (int) round($acuteLoad7d),
             $acwr,
+            $acwrReady,
             $acwrDanger,
+            $overLevelLimit,
+            $hi,
             $poorSleepStreak,
             $heavyStreak,
             $lastSport
@@ -155,7 +214,9 @@ class FuzzyCoachService
         return [
             'inputs' => [
                 'acute_load_7d' => (int) round($acuteLoad7d),
-                'acwr' => round($acwr, 2),
+                'acwr' => round($effectiveAcwr, 2),
+                'acwr_ready' => $acwrReady,
+                'data_age_days' => $dataAgeDays,
                 'fatigue_index' => round($fatigueIndex, 1),
                 'level' => $level,
                 'level_range' => [$lo, $hi],
@@ -165,19 +226,26 @@ class FuzzyCoachService
                 'acwr' => array_map(fn ($v) => round($v, 4), $muAcwr),
                 'fatigue' => array_map(fn ($v) => round($v, 4), $muFatigue),
             ],
+            'all_rules' => $allRules,
             'active_rules' => $activeRules,
             'active_count' => count($activeRules),
             'numerator' => round($numerator, 4),
             'denominator' => round($denominator, 4),
             'readiness_score' => $readinessScore,
             'zone' => $zone,
+            'zone_label' => $this->zoneLabel($zone),
+            'zone_badge' => $this->zoneBadge($zone),
             'original_zone' => $originalZone,
+            'original_zone_label' => $this->zoneLabel($originalZone),
             'safety_flags' => [
-                'acwr_status' => $acwr > 1.50 ? 'danger' : ($acwr > 1.30 ? 'warn' : 'safe'),
-                'acwr_label' => $acwr > 1.50 ? 'Bahaya (>1.50)' : ($acwr > 1.30 ? 'Waspada (1.31–1.50)' : 'Aman'),
+                'acwr_ready' => $acwrReady,
+                'acwr_status' => $acwrStatus,
+                'acwr_label' => $acwrLabel,
+                'over_level_limit' => $overLevelLimit,
                 'poor_sleep_streak' => $poorSleepStreak,
                 'heavy_rpe_streak' => $heavyStreak,
-                'override_applied' => $originalZone !== $zone,
+                'override_applied' => $overrideApplied,
+                'override_reason' => $overrideReason,
             ],
             'prescription_text' => $prescription,
         ];
@@ -190,82 +258,17 @@ class FuzzyCoachService
     public function recalculateForUser(User $user, ?Carbon $refDate = null): CoachingRecommendation
     {
         $date = ($refDate ? $refDate->copy() : Carbon::today('Asia/Jakarta'))->startOfDay();
-        $start7d = $date->copy()->subDays(6);
-        $start28d = $date->copy()->subDays(27);
-
-        $logs28d = WorkoutLog::query()
-            ->where('user_id', $user->id)
-            ->whereDate('workout_date', '>=', $start28d->toDateString())
-            ->whereDate('workout_date', '<=', $date->toDateString())
-            ->orderByDesc('workout_date')
-            ->orderByDesc('id')
-            ->get();
-
-        $logs7d = $logs28d->filter(
-            fn (WorkoutLog $log) => $log->workout_date->greaterThanOrEqualTo($start7d)
-        )->values();
-
-        $acuteLoad7d = (int) $logs7d->sum('session_load');
-        $totalLoad28d = (int) $logs28d->sum('session_load');
-        $chronicLoad28d = $totalLoad28d > 0 ? round($totalLoad28d / 4, 2) : 0.0;
-
-        [$lo, $hi] = $this->getLevelRange($user->level ?? 'Menengah');
-        $fallbackChronic = ($lo + $hi) / 2;
-
-        if ($acuteLoad7d === 0 && $chronicLoad28d <= 0) {
-            $acwr = 0.80;
-        } else {
-            $denom = $chronicLoad28d > 0 ? $chronicLoad28d : $fallbackChronic;
-            $acwr = round($acuteLoad7d / $denom, 2);
-        }
-
-        // Hitung Indeks Kelelahan dari sesi terbaru dalam 7 hari
-        /** @var WorkoutLog|null $latestLog */
-        $latestLog = $logs7d->first();
-        $prefs = $user->preferences;
-        $useSleepFactor = (bool) ($prefs['sleep_factor'] ?? true);
-
-        if (! $latestLog) {
-            $fatigueIndex = 2.0;
-        } elseif ($useSleepFactor) {
-            $fatigueIndex = round(
-                (0.75 * $latestLog->rpe) + (0.25 * (10 - $latestLog->sleep_quality)),
-                1
-            );
-        } else {
-            $fatigueIndex = round((float) $latestLog->rpe, 1);
-        }
-
-        // Cek aturan pengaman histori (2 sesi tidur buruk <= 4, atau 3 sesi berat RPE >= 8)
-        $recent2 = $logs7d->take(2);
-        $poorSleepStreak = $recent2->count() === 2
-            && $recent2->every(fn (WorkoutLog $l) => $l->sleep_quality <= 4);
-
-        $recent3 = $logs7d->take(3);
-        $heavyRpeStreak = $recent3->count() === 3
-            && $recent3->every(fn (WorkoutLog $l) => $l->rpe >= 8);
-
-        $result = $this->evaluate(
-            $acuteLoad7d,
-            $acwr,
-            $fatigueIndex,
-            $user->level ?? 'Menengah',
-            [
-                'poor_sleep_streak' => $poorSleepStreak,
-                'heavy_rpe_streak' => $heavyRpeStreak,
-            ],
-            $latestLog?->sport_type
-        );
+        $computed = $this->computeMetricsFromLogs($user, $date);
 
         $payload = [
-            'acute_load_7d' => $acuteLoad7d,
-            'chronic_load_28d' => $chronicLoad28d,
-            'acwr' => $acwr,
-            'fatigue_index' => $fatigueIndex,
-            'readiness_score' => $result['readiness_score'],
-            'zone' => $result['zone'],
-            'prescription_text' => $result['prescription_text'],
-            'fuzzy_trace_json' => $result,
+            'acute_load_7d' => $computed['acute_load_7d'],
+            'chronic_load_28d' => $computed['chronic_load_28d'],
+            'acwr' => $computed['acwr'],
+            'fatigue_index' => $computed['fatigue_index'],
+            'readiness_score' => $computed['result']['readiness_score'],
+            'zone' => $computed['result']['zone'],
+            'prescription_text' => $computed['result']['prescription_text'],
+            'fuzzy_trace_json' => $computed['result'],
         ];
 
         $existing = CoachingRecommendation::query()
@@ -284,6 +287,196 @@ class FuzzyCoachService
             'user_id' => $user->id,
             'rec_date' => $date->toDateString(),
         ], $payload));
+    }
+
+    /**
+     * Pratinjau dampak sesi baru (tanpa menyimpan ke database),
+     * memakai 100% logika agregasi dan fuzzy yang sama dengan recalculateForUser().
+     */
+    public function previewWorkoutForUser(User $user, array $candidate, ?Carbon $refDate = null): array
+    {
+        $date = ($refDate ? $refDate->copy() : Carbon::today('Asia/Jakarta'))->startOfDay();
+        $before = $this->computeMetricsFromLogs($user, $date);
+
+        $virtualLog = new WorkoutLog([
+            'user_id' => $user->id,
+            'workout_date' => $candidate['workout_date'],
+            'sport_type' => $candidate['sport_type'],
+            'duration_min' => (int) $candidate['duration_min'],
+            'rpe' => (int) $candidate['rpe'],
+            'sleep_quality' => (int) $candidate['sleep_quality'],
+            'session_load' => (int) $candidate['duration_min'] * (int) $candidate['rpe'],
+        ]);
+        $virtualLog->id = PHP_INT_MAX;
+
+        $after = $this->computeMetricsFromLogs($user, $date, $virtualLog);
+
+        return [
+            'session_load' => (int) $virtualLog->session_load,
+            'acute_load_7d' => $after['acute_load_7d'],
+            'delta_7d' => $after['acute_load_7d'] - $before['acute_load_7d'],
+            'chronic_load_28d' => $after['chronic_load_28d'],
+            'acwr' => $after['acwr'],
+            'acwr_ready' => $after['acwr_ready'],
+            'data_age_days' => $after['data_age_days'],
+            'fatigue_index' => $after['fatigue_index'],
+            'readiness_score' => $after['result']['readiness_score'],
+            'zone' => $after['result']['zone'],
+            'zone_label' => $after['result']['zone_label'],
+            'zone_badge' => $after['result']['zone_badge'],
+            'safety_flags' => $after['result']['safety_flags'],
+            'prescription_text' => $after['result']['prescription_text'],
+        ];
+    }
+
+    /**
+     * Agregasi metrik dari workout_logs (opsional menyertakan 1 sesi virtual untuk pratinjau).
+     */
+    private function computeMetricsFromLogs(User $user, Carbon $date, ?WorkoutLog $extraLog = null): array
+    {
+        $start7d = $date->copy()->subDays(6);
+        $start28d = $date->copy()->subDays(27);
+
+        // Cari tanggal sesi pertama milik user (<= $date) untuk umur data
+        $earliestDateStr = WorkoutLog::query()
+            ->where('user_id', $user->id)
+            ->whereDate('workout_date', '<=', $date->toDateString())
+            ->min('workout_date');
+
+        $earliestDate = $earliestDateStr ? Carbon::parse($earliestDateStr, 'Asia/Jakarta')->startOfDay() : null;
+        if ($extraLog && $extraLog->workout_date->lessThanOrEqualTo($date)) {
+            $extraDate = $extraLog->workout_date->copy()->startOfDay();
+            if (! $earliestDate || $extraDate->lessThan($earliestDate)) {
+                $earliestDate = $extraDate;
+            }
+        }
+
+        $dataAgeDays = $earliestDate ? ((int) $earliestDate->diffInDays($date) + 1) : 0;
+        $acwrReady = $dataAgeDays >= self::MIN_DATA_DAYS_FOR_ACWR;
+
+        /** @var Collection<int, WorkoutLog> $logs28d */
+        $logs28d = WorkoutLog::query()
+            ->where('user_id', $user->id)
+            ->whereDate('workout_date', '>=', $start28d->toDateString())
+            ->whereDate('workout_date', '<=', $date->toDateString())
+            ->orderByDesc('workout_date')
+            ->orderByDesc('id')
+            ->get();
+
+        if (
+            $extraLog
+            && $extraLog->workout_date->greaterThanOrEqualTo($start28d)
+            && $extraLog->workout_date->lessThanOrEqualTo($date)
+        ) {
+            $logs28d = $logs28d->push($extraLog)->sort(function (WorkoutLog $a, WorkoutLog $b): int {
+                $cmp = $b->workout_date->toDateString() <=> $a->workout_date->toDateString();
+
+                return $cmp !== 0 ? $cmp : ($b->id <=> $a->id);
+            })->values();
+        }
+
+        $logs7d = $logs28d->filter(
+            fn (WorkoutLog $log) => $log->workout_date->greaterThanOrEqualTo($start7d)
+        )->values();
+
+        $acuteLoad7d = (int) $logs7d->sum('session_load');
+        $totalLoad28d = (int) $logs28d->sum('session_load');
+
+        if ($acwrReady) {
+            $weeks = min($dataAgeDays, 28) / 7;
+            $chronicLoad28d = $totalLoad28d > 0 ? round($totalLoad28d / $weeks, 2) : 0.0;
+            $acwr = $chronicLoad28d > 0 ? round($acuteLoad7d / $chronicLoad28d, 2) : self::NEUTRAL_ACWR;
+        } else {
+            $chronicLoad28d = 0.0;
+            $acwr = self::NEUTRAL_ACWR;
+        }
+
+        // Hitung Indeks Kelelahan: 0.6 * RPE + 0.4 * (10 - tidur) sesuai blueprint
+        /** @var WorkoutLog|null $latestLog */
+        $latestLog = $logs7d->first();
+        $prefs = $user->preferences;
+        $useSleepFactor = (bool) ($prefs['sleep_factor'] ?? true);
+
+        if (! $latestLog) {
+            $fatigueIndex = 2.0;
+        } elseif ($useSleepFactor) {
+            $fatigueIndex = round(
+                (0.6 * $latestLog->rpe) + (0.4 * (10 - $latestLog->sleep_quality)),
+                1
+            );
+        } else {
+            $fatigueIndex = round((float) $latestLog->rpe, 1);
+        }
+
+        // Aturan pengaman berbasis HARI KALENDER berturut-turut
+        $poorSleepStreak = $this->hasConsecutiveCalendarDays(
+            $logs7d,
+            2,
+            fn (Collection $dayLogs) => (int) $dayLogs->min('sleep_quality') <= 4
+        );
+
+        $heavyRpeStreak = $this->hasConsecutiveCalendarDays(
+            $logs7d,
+            3,
+            fn (Collection $dayLogs) => (int) $dayLogs->max('rpe') >= 8
+        );
+
+        $result = $this->evaluate(
+            $acuteLoad7d,
+            $acwr,
+            $fatigueIndex,
+            $user->level ?? 'Menengah',
+            [
+                'acwr_ready' => $acwrReady,
+                'data_age_days' => $dataAgeDays,
+                'poor_sleep_streak' => $poorSleepStreak,
+                'heavy_rpe_streak' => $heavyRpeStreak,
+            ],
+            $latestLog?->sport_type
+        );
+
+        return [
+            'acute_load_7d' => $acuteLoad7d,
+            'chronic_load_28d' => $chronicLoad28d,
+            'acwr' => $acwr,
+            'acwr_ready' => $acwrReady,
+            'data_age_days' => $dataAgeDays,
+            'fatigue_index' => $fatigueIndex,
+            'result' => $result,
+        ];
+    }
+
+    /**
+     * Cek apakah terdapat N hari kalender berturut-turut (berakhir pada tanggal sesi terbaru)
+     * yang memenuhi kondisi tertentu.
+     */
+    private function hasConsecutiveCalendarDays(Collection $logs, int $days, callable $predicate): bool
+    {
+        if ($logs->isEmpty()) {
+            return false;
+        }
+
+        $byDate = $logs->groupBy(fn (WorkoutLog $log) => $log->workout_date->toDateString());
+        /** @var WorkoutLog $latest */
+        $latest = $logs->first();
+        $anchor = $latest->workout_date->copy()->startOfDay();
+
+        for ($offset = 0; $offset < $days; $offset++) {
+            $key = $anchor->copy()->subDays($offset)->toDateString();
+            if (! $byDate->has($key) || ! $predicate($byDate->get($key))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function lowerZone(string $current, string $cap): string
+    {
+        $curRank = self::ZONE_RANK[$current] ?? 2;
+        $capRank = self::ZONE_RANK[$cap] ?? 2;
+
+        return $curRank > $capRank ? $cap : $current;
     }
 
     private function down(float $x, float $a, float $b): float
@@ -345,17 +538,43 @@ class FuzzyCoachService
         return 'INTENSIF';
     }
 
+    private function zoneLabel(string $zone): string
+    {
+        return match ($zone) {
+            'ISTIRAHAT' => 'ZONA ISTIRAHAT',
+            'EASY' => 'ZONA EASY',
+            'NORMAL' => 'ZONA NORMAL',
+            'INTENSIF' => 'ZONA INTENSIF',
+            default => 'ZONA NORMAL',
+        };
+    }
+
+    private function zoneBadge(string $zone): string
+    {
+        return match ($zone) {
+            'ISTIRAHAT' => 'badge-danger',
+            'EASY' => 'badge-warn',
+            'NORMAL' => 'badge-safe',
+            'INTENSIF' => 'badge-primary',
+            default => 'badge-safe',
+        };
+    }
+
     private function buildPrescription(
         string $zone,
         int $acuteLoad7d,
         float $acwr,
+        bool $acwrReady,
         bool $acwrDanger,
+        bool $overLevelLimit,
+        int $levelMax,
         bool $poorSleepStreak,
         bool $heavyStreak,
         ?string $lastSport = null,
     ): string {
         $fmtLoad = number_format($acuteLoad7d, 0, ',', '.');
         $fmtAcwr = number_format($acwr, 2, '.', '');
+        $fmtMax = number_format($levelMax, 0, ',', '.');
         $sportLead = $lastSport ? "Pasca sesi {$lastSport} terakhir, " : '';
 
         if ($acwrDanger) {
@@ -363,19 +582,23 @@ class FuzzyCoachService
         }
 
         if ($poorSleepStreak) {
-            return "{$sportLead}kualitas tidur kurang baik dalam 2 sesi terakhir (beban 7 hari {$fmtLoad} AU). Turunkan intensitas menjadi pemulihan aktif 20–25 menit dengan usaha ringan (skala 1–4) dan fokus memperbaiki tidur.";
+            return "{$sportLead}kualitas tidur kurang baik dalam 2 hari berturut-turut (beban 7 hari {$fmtLoad} AU). Turunkan intensitas menjadi pemulihan aktif 20–25 menit dengan usaha ringan (skala 1–4) dan fokus memperbaiki tidur.";
         }
 
         if ($heavyStreak) {
-            return "{$sportLead}tercatat 3 sesi latihan berat beruntun. Besok jadwalkan pemulihan aktif 25 menit seperti jalan santai atau peregangan ringan (skala 1–4) agar otot pulih optimal.";
+            return "{$sportLead}tercatat latihan berat selama 3 hari berturut-turut. Besok jadwalkan pemulihan aktif 25 menit seperti jalan santai atau peregangan ringan (skala 1–4) agar otot pulih optimal.";
+        }
+
+        if ($overLevelLimit) {
+            return "{$sportLead}beban 7 hari ({$fmtLoad} AU) sudah melewati batas atas levelmu ({$fmtMax} AU). Karena riwayat latihan masih di bawah 21 hari, jaga tempo dengan sesi ringan atau pemulihan aktif besok.";
         }
 
         return match ($zone) {
-            'ISTIRAHAT' => "{$sportLead}tubuh butuh pemulihan penuh (beban 7 hari {$fmtLoad} AU, rasio {$fmtAcwr}). Hindari latihan berat, prioritaskan tidur 8 jam, hidrasi, dan peregangan ringan bila perlu.",
+            'ISTIRAHAT' => "{$sportLead}tubuh butuh pemulihan penuh (beban 7 hari {$fmtLoad} AU" . ($acwrReady ? ", rasio {$fmtAcwr}" : '') . '). Hindari latihan berat, prioritaskan tidur 8 jam, hidrasi, dan peregangan ringan bila perlu.',
             'EASY' => "{$sportLead}beban 7 hari cukup padat ({$fmtLoad} AU). Besok lakukan pemulihan aktif 25–30 menit seperti jalan santai atau stretching dengan usaha ringan (skala 1–4).",
             'NORMAL' => "{$sportLead}kondisi tubuh stabil (beban 7 hari {$fmtLoad} AU). Cocok untuk sesi latihan normal 45–60 menit dengan usaha sedang (skala 5–7). Tetap jaga pemanasan.",
             'INTENSIF' => "{$sportLead}kesiapan tubuh tinggi (beban 7 hari {$fmtLoad} AU). Cocok untuk sesi interval atau latihan intensif (skala 8) selama beban mingguan tetap terkendali.",
-            default => "Pertahankan pola latihan seimbang dengan pemanasan dan pemulihan yang cukup.",
+            default => 'Pertahankan pola latihan seimbang dengan pemanasan dan pemulihan yang cukup.',
         };
     }
 }

@@ -104,12 +104,7 @@
 
 <div
   id="fuzzyApp"
-  data-load="{{ (int) $rec->acute_load_7d }}"
-  data-acwr="{{ number_format((float) $rec->acwr, 2, '.', '') }}"
-  data-fat="{{ number_format((float) $rec->fatigue_index, 1, '.', '') }}"
-  data-level="{{ $user->level }}"
-  data-lo="{{ $levelRange[0] }}"
-  data-hi="{{ $levelRange[1] }}"
+  data-simulate-url="{{ route('fuzzy.simulate') }}"
   style="display:flex;flex-direction:column;gap:24px"
 >
   <header class="top reveal">
@@ -259,6 +254,19 @@
 </div>
 
 @push('scripts')
+@php
+  $fuzzyBootstrap = [
+      'today' => [
+          'load' => (int) $rec->acute_load_7d,
+          'acwr' => round((float) $rec->acwr, 2),
+          'fat' => round((float) $rec->fatigue_index, 1),
+      ],
+      'levelRange' => $levelRange,
+      'initialResult' => $initialResult,
+      'curves' => $curves,
+  ];
+@endphp
+<script id="fuzzyBootstrap" type="application/json">@json($fuzzyBootstrap)</script>
 <script src="{{ asset('js/fuzzy-simulator.js') }}"></script>
 @endpush
 </x-layouts.app>

@@ -44,14 +44,14 @@ class DemoUserSeeder extends Seeder
         $user->workoutLogs()->delete();
         $user->coachingRecommendations()->delete();
 
-        // 14 sesi realistis selama 28 hari terakhir:
+        // 14 sesi realistis selama 28 hari terakhir (umur data = 27 + 1 = 28 hari):
         // - 4 sesi dalam 7 hari terakhir = 360 + 420 + 300 + 480 = 1.560 AU
         // - 10 sesi hari ke-8 s/d ke-28 = 3.315 AU
         // - Total 28 hari = 4.875 AU => chronic = 1.218,75 AU => ACWR = 1.28
-        // - Sesi terbaru: RPE 8, Tidur 6 => Kelelahan = 7.0 => Skor Kesiapan = 48.9 (ZONA EASY)
+        // - Sesi terbaru: 40 mnt, RPE 9, Tidur 6 => Kelelahan = 0.6*9 + 0.4*(10-6) = 7.0 => Skor Kesiapan = 48.9 (ZONA EASY)
         $sessions = [
             // 7 hari terakhir (1.560 AU)
-            ['days_ago' => 0,  'sport' => 'Lari',   'dur' => 45, 'rpe' => 8, 'sleep' => 6, 'notes' => 'Tempo run 8 km di lintasan, betis kanan sedikit kencang'],
+            ['days_ago' => 0,  'sport' => 'Lari',   'dur' => 40, 'rpe' => 9, 'sleep' => 6, 'notes' => 'Tempo run 8 km di lintasan, betis kanan sedikit kencang'],
             ['days_ago' => 1,  'sport' => 'Gym',    'dur' => 60, 'rpe' => 7, 'sleep' => 7, 'notes' => 'Latihan kekuatan kaki & core: squat, lunges, plank'],
             ['days_ago' => 3,  'sport' => 'Sepeda', 'dur' => 50, 'rpe' => 6, 'sleep' => 8, 'notes' => 'Gowes pagi zona aerobik rute datar 20 km'],
             ['days_ago' => 5,  'sport' => 'Futsal', 'dur' => 60, 'rpe' => 8, 'sleep' => 7, 'notes' => 'Sparring malam bareng tim kantor, intensitas tinggi'],
@@ -66,7 +66,7 @@ class DemoUserSeeder extends Seeder
             ['days_ago' => 19, 'sport' => 'Lari',   'dur' => 50, 'rpe' => 7, 'sleep' => 7, 'notes' => 'Progression run 8 km'],
             ['days_ago' => 21, 'sport' => 'Sepeda', 'dur' => 60, 'rpe' => 6, 'sleep' => 8, 'notes' => 'Latihan cadence 85-90 rpm'],
             ['days_ago' => 23, 'sport' => 'Gym',    'dur' => 45, 'rpe' => 7, 'sleep' => 7, 'notes' => 'Strength circuit lower body'],
-            ['days_ago' => 26, 'sport' => 'Lari',   'dur' => 44, 'rpe' => 5, 'sleep' => 8, 'notes' => 'Jogging pemulihan sore di taman'],
+            ['days_ago' => 27, 'sport' => 'Lari',   'dur' => 44, 'rpe' => 5, 'sleep' => 8, 'notes' => 'Jogging pemulihan sore di taman'],
         ];
 
         foreach ($sessions as $item) {

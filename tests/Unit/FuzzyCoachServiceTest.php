@@ -62,7 +62,43 @@ class FuzzyCoachServiceTest extends TestCase
         $res = $this->service->evaluate(1500, 1.62, 3.0, 'Menengah');
 
         $this->assertSame('danger', $res['safety_flags']['acwr_status']);
-        $this->assertContains($res['zone'], ['ISTIRAHAT', 'EASY']);
+        $this->assertSame('ISTIRAHAT', $res['zone']);
+        $this->assertTrue($res['safety_flags']['override_applied']);
+        $this->assertNotNull($res['safety_flags']['override_reason']);
+        // Skor fuzzy asli tetap dipertahankan (tidak diubah menjadi 0)
+        $this->assertGreaterThan(35.0, $res['readiness_score']);
+    }
+
+    public function test_safety_guardrail_never_upgrades_istirahat_to_easy(): void
+    {
+        $res = $this->service->evaluate(2600, 1.40, 9.5, 'Menengah', [
+            'poor_sleep_streak' => true,
+            'heavy_rpe_streak' => true,
+        ]);
+
+        $this->assertSame('ISTIRAHAT', $res['original_zone']);
+        $this->assertSame('ISTIRAHAT', $res['zone']);
+        $this->assertFalse($res['safety_flags']['override_applied']);
+    }
+
+    public function test_insufficient_data_uses_neutral_acwr_and_warns_above_level_max(): void
+    {
+        // Beban normal 210 AU pada data < 21 hari tidak boleh bahaya
+        $safeNew = $this->service->evaluate(210, 1.90, 5.0, 'Pemula', [
+            'acwr_ready' => false,
+            'data_age_days' => 1,
+        ]);
+        $this->assertFalse($safeNew['safety_flags']['acwr_ready']);
+        $this->assertNotSame('danger', $safeNew['safety_flags']['acwr_status']);
+        $this->assertNotSame('ISTIRAHAT', $safeNew['zone']);
+
+        // Beban melebihi batas atas level Pemula (1200 AU) saat data < 21 hari memicu peringatan batas level
+        $overLimit = $this->service->evaluate(1350, 1.0, 5.0, 'Pemula', [
+            'acwr_ready' => false,
+            'data_age_days' => 5,
+        ]);
+        $this->assertTrue($overLimit['safety_flags']['over_level_limit']);
+        $this->assertSame('warn', $overLimit['safety_flags']['acwr_status']);
     }
 
     public function test_safety_guardrail_downgrades_zone_on_poor_sleep_and_heavy_streak(): void

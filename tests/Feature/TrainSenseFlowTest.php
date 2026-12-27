@@ -192,4 +192,232 @@ class TrainSenseFlowTest extends TestCase
         $this->assertStringContainsString('Gym', $rec->prescription_text);
         $this->assertStringContainsString('tidur', strtolower($rec->prescription_text));
     }
+
+    public function test_new_account_with_single_210_au_session_is_not_danger_and_shows_data_belum_cukup(): void
+    {
+        $user = User::factory()->create([
+            'onboarding_completed' => true,
+            'level' => 'Pemula',
+        ]);
+
+        $this->actingAs($user)->post('/catat-latihan', [
+            'sport_type' => 'Lari',
+            'workout_date' => Carbon::today('Asia/Jakarta')->toDateString(),
+            'duration_min' => 30,
+            'rpe' => 7,
+            'sleep_quality' => 7,
+        ])->assertRedirect(route('workouts.create'));
+
+        $rec = $user->latestRecommendation()->first();
+        $this->assertSame(210, $rec->acute_load_7d);
+        $this->assertFalse($rec->fuzzy_trace_json['safety_flags']['acwr_ready']);
+        $this->assertNotSame('danger', $rec->fuzzy_trace_json['safety_flags']['acwr_status']);
+        $this->assertNotSame('ISTIRAHAT', $rec->zone);
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Data belum cukup');
+    }
+
+    public function test_chronic_uses_actual_weeks_when_data_age_between_21_and_27_days(): void
+    {
+        $user = User::factory()->create([
+            'onboarding_completed' => true,
+            'level' => 'Menengah',
+        ]);
+        $today = Carbon::today('Asia/Jakarta');
+
+        // Sesi pertama 20 hari lalu => umur data = 21 hari => weeks = 21/7 = 3.0
+        WorkoutLog::create([
+            'user_id' => $user->id,
+            'workout_date' => $today->copy()->subDays(20)->toDateString(),
+            'sport_type' => 'Lari',
+            'duration_min' => 60,
+            'rpe' => 5,
+            'sleep_quality' => 8,
+        ]); // 300 AU
+
+        WorkoutLog::create([
+            'user_id' => $user->id,
+            'workout_date' => $today->toDateString(),
+            'sport_type' => 'Gym',
+            'duration_min' => 60,
+            'rpe' => 5,
+            'sleep_quality' => 8,
+        ]); // 300 AU
+
+        $rec = app(\App\Services\FuzzyCoachService::class)->recalculateForUser($user, $today);
+
+        $this->assertTrue($rec->fuzzy_trace_json['safety_flags']['acwr_ready']);
+        $this->assertSame(21, $rec->fuzzy_trace_json['inputs']['data_age_days']);
+        // total 28d = 600 AU, weeks = 3.0 => chronic = 200.0, acute = 300 => ACWR = 1.50
+        $this->assertSame(200.0, $rec->chronic_load_28d);
+        $this->assertSame(1.5, $rec->acwr);
+    }
+
+    public function test_calendar_day_streaks_require_distinct_consecutive_days(): void
+    {
+        $user = User::factory()->create([
+            'onboarding_completed' => true,
+            'level' => 'Menengah',
+        ]);
+        $today = Carbon::today('Asia/Jakarta');
+
+        // 2 sesi tidur buruk di hari yang SAMA tidak boleh memicu 2-hari berturut-turut
+        WorkoutLog::create([
+            'user_id' => $user->id,
+            'workout_date' => $today->toDateString(),
+            'sport_type' => 'Lari',
+            'duration_min' => 20,
+            'rpe' => 4,
+            'sleep_quality' => 3,
+        ]);
+        WorkoutLog::create([
+            'user_id' => $user->id,
+            'workout_date' => $today->toDateString(),
+            'sport_type' => 'Gym',
+            'duration_min' => 20,
+            'rpe' => 4,
+            'sleep_quality' => 3,
+        ]);
+
+        $recSameDay = app(\App\Services\FuzzyCoachService::class)->recalculateForUser($user, $today);
+        $this->assertFalse($recSameDay->fuzzy_trace_json['safety_flags']['poor_sleep_streak']);
+
+        // 3 hari kalender berturut-turut dengan RPE >= 8 memicu heavy_rpe_streak
+        $user->workoutLogs()->delete();
+        foreach ([2, 1, 0] as $d) {
+            WorkoutLog::create([
+                'user_id' => $user->id,
+                'workout_date' => $today->copy()->subDays($d)->toDateString(),
+                'sport_type' => 'Lari',
+                'duration_min' => 30,
+                'rpe' => 8,
+                'sleep_quality' => 8,
+            ]);
+        }
+
+        $recHeavy = app(\App\Services\FuzzyCoachService::class)->recalculateForUser($user, $today);
+        $this->assertTrue($recHeavy->fuzzy_trace_json['safety_flags']['heavy_rpe_streak']);
+        $this->assertContains($recHeavy->zone, ['ISTIRAHAT', 'EASY']);
+    }
+
+    public function test_fatigue_formula_matches_blueprint_0_6_rpe_plus_0_4_sleep_deficit(): void
+    {
+        $user = User::factory()->create([
+            'onboarding_completed' => true,
+            'level' => 'Menengah',
+        ]);
+        $today = Carbon::today('Asia/Jakarta');
+
+        WorkoutLog::create([
+            'user_id' => $user->id,
+            'workout_date' => $today->toDateString(),
+            'sport_type' => 'Lari',
+            'duration_min' => 40,
+            'rpe' => 8,
+            'sleep_quality' => 5,
+        ]);
+
+        $rec = app(\App\Services\FuzzyCoachService::class)->recalculateForUser($user, $today);
+        // 0.6 * 8 + 0.4 * (10 - 5) = 4.8 + 2.0 = 6.8
+        $this->assertSame(6.8, $rec->fatigue_index);
+    }
+
+    public function test_stale_recommendation_recalculates_on_dashboard_fuzzy_and_profile(): void
+    {
+        $this->post('/login/demo');
+        $user = auth()->user();
+        $todayStr = Carbon::today('Asia/Jakarta')->toDateString();
+        $yesterdayStr = Carbon::today('Asia/Jakarta')->subDay()->toDateString();
+
+        // Jadikan rec_date kemarin
+        $user->coachingRecommendations()->update(['rec_date' => $yesterdayStr]);
+        $this->assertSame($yesterdayStr, $user->latestRecommendation()->first()->rec_date->toDateString());
+
+        // Buka /dashboard -> otomatis hitung ulang untuk hari ini
+        $this->get('/dashboard')->assertOk();
+        $this->assertSame($todayStr, $user->latestRecommendation()->first()->rec_date->toDateString());
+
+        // Ulangi untuk /simulasi-fuzzy
+        $user->coachingRecommendations()->delete();
+        $user->coachingRecommendations()->create([
+            'rec_date' => $yesterdayStr,
+            'acute_load_7d' => 100,
+            'chronic_load_28d' => 100,
+            'acwr' => 1.0,
+            'fatigue_index' => 2.0,
+            'readiness_score' => 80.0,
+            'zone' => 'INTENSIF',
+            'prescription_text' => 'lama',
+        ]);
+        $this->get('/simulasi-fuzzy')->assertOk();
+        $this->assertSame($todayStr, $user->latestRecommendation()->first()->rec_date->toDateString());
+
+        // Ulangi untuk /profil
+        $user->coachingRecommendations()->whereDate('rec_date', $todayStr)->delete();
+        $this->get('/profil')->assertOk();
+        $this->assertSame($todayStr, $user->latestRecommendation()->first()->rec_date->toDateString());
+    }
+
+    public function test_server_preview_matches_saved_result_for_today_and_past_dates(): void
+    {
+        $this->post('/login/demo');
+        $user = auth()->user();
+        $today = Carbon::today('Asia/Jakarta');
+
+        // 1) Tanggal lampau (10 hari lalu) -> tidak mengubah acute_load_7d
+        $pastPayload = [
+            'sport_type' => 'Sepeda',
+            'workout_date' => $today->copy()->subDays(10)->toDateString(),
+            'duration_min' => 50,
+            'rpe' => 6,
+            'sleep_quality' => 8,
+        ];
+        $pastPreview = $this->postJson(route('workouts.preview'), $pastPayload)->assertOk()->json();
+        $this->assertSame(0, $pastPreview['delta_7d']);
+
+        $this->post(route('workouts.store'), $pastPayload)->assertRedirect(route('workouts.create'));
+        $afterPast = $user->latestRecommendation()->first();
+
+        $this->assertSame($pastPreview['acute_load_7d'], $afterPast->acute_load_7d);
+        $this->assertSame((float) $pastPreview['acwr'], (float) $afterPast->acwr);
+        $this->assertSame((float) $pastPreview['readiness_score'], (float) $afterPast->readiness_score);
+        $this->assertSame($pastPreview['zone'], $afterPast->zone);
+
+        // 2) Tanggal hari ini -> pratinjau harus persis sama dengan hasil tersimpan
+        $todayPayload = [
+            'sport_type' => 'Gym',
+            'workout_date' => $today->toDateString(),
+            'duration_min' => 40,
+            'rpe' => 7,
+            'sleep_quality' => 7,
+        ];
+        $todayPreview = $this->postJson(route('workouts.preview'), $todayPayload)->assertOk()->json();
+
+        $this->post(route('workouts.store'), $todayPayload)->assertRedirect(route('workouts.create'));
+        $afterToday = $user->latestRecommendation()->first();
+
+        $this->assertSame($todayPreview['acute_load_7d'], $afterToday->acute_load_7d);
+        $this->assertSame((float) $todayPreview['acwr'], (float) $afterToday->acwr);
+        $this->assertSame((float) $todayPreview['fatigue_index'], (float) $afterToday->fatigue_index);
+        $this->assertSame((float) $todayPreview['readiness_score'], (float) $afterToday->readiness_score);
+        $this->assertSame($todayPreview['zone'], $afterToday->zone);
+    }
+
+    public function test_simulation_endpoint_returns_exact_48_9_and_27_rules(): void
+    {
+        $this->post('/login/demo');
+
+        $res = $this->postJson(route('fuzzy.simulate'), [
+            'acute_load_7d' => 1560,
+            'acwr' => 1.28,
+            'fatigue_index' => 7.0,
+        ])->assertOk()->json();
+
+        $this->assertSame(48.9, (float) $res['readiness_score']);
+        $this->assertSame('EASY', $res['zone']);
+        $this->assertCount(27, $res['all_rules']);
+        $this->assertSame(4, $res['active_count']);
+    }
 }

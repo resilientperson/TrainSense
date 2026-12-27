@@ -16,10 +16,7 @@ class DashboardController extends Controller
         $user = $request->user();
         $today = Carbon::today('Asia/Jakarta');
 
-        $recommendation = $user->latestRecommendation;
-        if (! $recommendation) {
-            $recommendation = $fuzzy->recalculateForUser($user, $today);
-        }
+        $recommendation = $fuzzy->getCurrentRecommendation($user, $today);
 
         $start7d = $today->copy()->subDays(6);
         $logs7d = $user->workoutLogs()

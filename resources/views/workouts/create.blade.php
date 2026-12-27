@@ -112,7 +112,7 @@
       <span class="hint">Semua kolom wajib kecuali catatan</span>
     </div>
 
-    <form class="workout-form" id="logForm" method="POST" action="{{ route('workouts.store') }}" data-base7d="{{ $base7d }}" data-chronic="{{ $chronic28d }}" novalidate>
+    <form class="workout-form" id="logForm" method="POST" action="{{ route('workouts.store') }}" data-preview-url="{{ route('workouts.preview') }}" novalidate>
       @csrf
       <fieldset>
         <legend>Jenis Olahraga</legend>
@@ -207,22 +207,28 @@
     <ul class="stat-list">
       <li>
         <span class="label">Total beban 7 hari</span>
-        <span class="value mono"><span id="pv7d">{{ number_format($base7d + 315, 0, ',', '.') }}</span><span class="delta" id="pv7dDelta">+315</span></span>
+        <span class="value mono"><span id="pv7d">{{ number_format($initialPreview['acute_load_7d'], 0, ',', '.') }}</span><span class="delta" id="pv7dDelta">{{ $initialPreview['delta_7d'] >= 0 ? '+' : '' }}{{ number_format($initialPreview['delta_7d'], 0, ',', '.') }}</span></span>
       </li>
       <li>
         <span class="label">Rasio risiko cedera</span>
-        <span class="value"><span class="mono" id="pvAcwr">1.00</span><span class="badge badge-safe" id="pvBadge">Aman</span></span>
+        <span class="value"><span class="mono" id="pvAcwr">{{ $initialPreview['acwr_ready'] ? number_format($initialPreview['acwr'], 2) : 'Data belum cukup' }}</span><span class="badge badge-safe" id="pvBadge">Aman</span></span>
+      </li>
+      <li>
+        <span class="label">Prediksi kesiapan</span>
+        <span class="value"><span class="mono" id="pvScore">{{ number_format($initialPreview['readiness_score'], 1) }}</span><span class="badge {{ $initialPreview['zone_badge'] }}" id="pvZone">{{ $initialPreview['zone_label'] }}</span></span>
       </li>
     </ul>
 
-    <div style="display:flex;flex-direction:column;gap:6px">
+    <div id="pvAcwrTrackWrap" style="display:flex;flex-direction:column;gap:6px">
       <div class="acwr-track" aria-hidden="true"><i id="pvMarker" style="left:50%"></i></div>
       <div class="acwr-labels mono" aria-hidden="true"><span>0.40</span><span>0.80</span><span>1.30</span><span>1.50</span><span>2.20</span></div>
     </div>
 
-    <p class="note" id="pvNote">—</p>
+    <p class="note" id="pvNote">{{ $initialPreview['prescription_text'] }}</p>
   </aside>
 </div>
+
+<script id="initialPreviewData" type="application/json">@json($initialPreview)</script>
 
 <section class="card reveal" style="animation-delay:.15s" aria-labelledby="week-title">
   <div class="card-head">

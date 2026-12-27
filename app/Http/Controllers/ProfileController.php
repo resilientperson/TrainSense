@@ -20,7 +20,7 @@ class ProfileController extends Controller
         $user = $request->user();
         $today = Carbon::today('Asia/Jakarta');
 
-        $rec = $user->latestRecommendation ?? $fuzzy->recalculateForUser($user, $today);
+        $rec = $fuzzy->getCurrentRecommendation($user, $today);
         $totalSessions = $user->workoutLogs()->count();
 
         return view('profile.edit', [

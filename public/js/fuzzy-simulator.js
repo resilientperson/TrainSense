@@ -1,77 +1,33 @@
 (() => {
   const root = document.getElementById('fuzzyApp');
-  if (!root) return;
+  const bootEl = document.getElementById('fuzzyBootstrap');
+  if (!root || !bootEl) return;
+
+  const BOOT = JSON.parse(bootEl.textContent);
+  const simulateUrl = root.dataset.simulateUrl;
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
   const C = {
     muted: '#94A3B8', primary: '#1E3A8A', warn: '#B45309',
     safe: '#0F766E', danger: '#991B1B', border: '#E2E8F0',
     text: '#0F172A', sub: '#64748B',
   };
+  const SET_COLORS = [C.muted, C.primary, C.warn];
+  const OUT_COLORS = { R: C.danger, S: C.warn, T: C.safe };
 
-  const LO = parseFloat(root.dataset.lo || '1200');
-  const HI = parseFloat(root.dataset.hi || '1800');
+  const [LO, HI] = BOOT.levelRange || [1200, 1800];
   const TODAY = {
-    load: Math.min(3000, Math.max(0, parseFloat(root.dataset.load || '1560'))),
-    acwr: Math.min(2.0, Math.max(0.4, parseFloat(root.dataset.acwr || '1.28'))),
-    fat: Math.min(10.0, Math.max(0.0, parseFloat(root.dataset.fat || '7.0'))),
+    load: Math.min(3000, Math.max(0, Number(BOOT.today.load || 0))),
+    acwr: Math.min(2.0, Math.max(0.4, Number(BOOT.today.acwr || 1.0))),
+    fat: Math.min(10.0, Math.max(0.0, Number(BOOT.today.fat || 2.0))),
   };
-
-  const down = (x, a, b) => (x <= a ? 1 : x >= b ? 0 : (b - x) / (b - a));
-  const up = (x, a, b) => (x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a));
-  const trap = (x, a, b, c, d) => Math.max(0, Math.min((x - a) / (b - a), 1, (d - x) / (d - c)));
-  const tri = (x, a, b, c) => Math.max(0, Math.min((x - a) / (b - a), (c - x) / (c - b)));
+  const todayScore = Number(BOOT.initialResult.readiness_score || 0);
 
   const VARS = [
-    {
-      key: 'load', name: 'Beban 7 Hari', unit: 'AU', min: 0, max: 3000,
-      fmt: (v) => Math.round(v).toLocaleString('id-ID'),
-      ticks: [0, 1000, 2000, 3000],
-      sets: [
-        { name: 'Rendah', fn: (x) => down(x, LO - 400, LO + 200), color: C.muted },
-        { name: 'Menengah', fn: (x) => trap(x, LO - 300, LO, HI, HI + 300), color: C.primary },
-        { name: 'Tinggi', fn: (x) => up(x, HI, HI + 600), color: C.warn },
-      ],
-    },
-    {
-      key: 'acwr', name: 'Rasio Beban', unit: '', min: 0.4, max: 2,
-      fmt: (v) => v.toFixed(2),
-      ticks: [0.4, 0.8, 1.2, 1.6, 2.0],
-      sets: [
-        { name: 'Rendah', fn: (x) => down(x, 0.6, 0.9), color: C.muted },
-        { name: 'Aman', fn: (x) => trap(x, 0.7, 0.8, 1.2, 1.4), color: C.primary },
-        { name: 'Tinggi', fn: (x) => up(x, 1.2, 1.5), color: C.warn },
-      ],
-    },
-    {
-      key: 'fat', name: 'Kelelahan', unit: '/10', min: 0, max: 10,
-      fmt: (v) => v.toFixed(1),
-      ticks: [0, 2.5, 5, 7.5, 10],
-      sets: [
-        { name: 'Rendah', fn: (x) => down(x, 3, 5), color: C.muted },
-        { name: 'Sedang', fn: (x) => tri(x, 3, 5.5, 8), color: C.primary },
-        { name: 'Tinggi', fn: (x) => up(x, 6, 9), color: C.warn },
-      ],
-    },
+    { key: 'load', muKey: 'load', name: 'Beban 7 Hari', unit: 'AU', fmt: (v) => Math.round(v).toLocaleString('id-ID') },
+    { key: 'acwr', muKey: 'acwr', name: 'Rasio Beban', unit: '', fmt: (v) => Number(v).toFixed(2) },
+    { key: 'fat', muKey: 'fatigue', name: 'Kelelahan', unit: '/10', fmt: (v) => Number(v).toFixed(1) },
   ];
-
-  const OUT = {
-    R: { name: 'Rendah', color: C.danger, z: (a) => 60 - 40 * a, fn: (z) => down(z, 20, 60) },
-    S: { name: 'Sedang', color: C.warn, z: (a) => 38 + 30.5 * a, fn: (z) => up(z, 38, 68.5) },
-    T: { name: 'Tinggi', color: C.safe, z: (a) => 60 + 35 * a, fn: (z) => up(z, 60, 95) },
-  };
-  const RULES = [
-    ['TTS', 'TSS', 'SSR'],
-    ['TSR', 'TSR', 'SRR'],
-    ['SSR', 'SRR', 'RRR'],
-  ];
-
-  const ZONES = [
-    { max: 35, label: 'ZONA ISTIRAHAT', cls: 'danger', title: 'Istirahat total disarankan', text: 'Tubuh butuh pemulihan penuh. Hindari latihan berat, prioritaskan tidur 8 jam, hidrasi, dan peregangan ringan bila perlu.' },
-    { max: 60, label: 'ZONA EASY', cls: 'warn', title: 'Pemulihan aktif', text: 'Lakukan pemulihan aktif 25–30 menit seperti jalan santai atau stretching dengan usaha ringan (skala 1–4).' },
-    { max: 80, label: 'ZONA NORMAL', cls: 'safe', title: 'Latihan normal', text: 'Kondisi baik untuk sesi biasa 45–60 menit dengan usaha sedang (skala 5–7). Tetap jaga pemanasan.' },
-    { max: 101, label: 'ZONA INTENSIF', cls: 'primary', title: 'Siap sesi berat', text: 'Kesiapan tinggi. Cocok untuk sesi interval atau latihan intensif (skala 8) selama beban mingguan tetap terkendali.' },
-  ];
-  const zoneOf = (s) => ZONES.find((z) => s < z.max);
 
   const SCENARIOS = [
     { id: 'today', label: 'Data hari ini', v: TODAY },
@@ -80,30 +36,10 @@
     { id: 'light', label: 'Minggu ringan', v: { load: Math.max(0, Math.round(LO - 300)), acwr: 0.85, fat: 2.5 } },
   ];
 
-  function compute(inp) {
-    const mu = VARS.map((v) => v.sets.map((s) => s.fn(inp[v.key])));
-    const rules = [];
-    let n = 0;
-    for (let i = 0; i < 3; i++) {
-      for (let j = 0; j < 3; j++) {
-        for (let k = 0; k < 3; k++) {
-          const out = RULES[i][j][k];
-          const a = Math.min(mu[0][i], mu[1][j], mu[2][k]);
-          rules.push({ id: ++n, i, j, k, out, a, z: a > 0 ? OUT[out].z(a) : null });
-        }
-      }
-    }
-    const act = rules.filter((r) => r.a > 0);
-    const num = act.reduce((s, r) => s + r.a * r.z, 0);
-    const den = act.reduce((s, r) => s + r.a, 0);
-    return { mu, rules, act, num, den, score: den ? num / den : 0 };
-  }
-
   const $ = (id) => document.getElementById(id);
-  const f2 = (v) => v.toFixed(2);
-  const f3 = (v) => v.toFixed(3);
+  const f2 = (v) => Number(v).toFixed(2);
+  const f3 = (v) => Number(v).toFixed(3);
   const state = { ...TODAY };
-  const todayScore = compute(TODAY).score;
   const els = { load: $('inLoad'), acwr: $('inAcwr'), fat: $('inFat') };
 
   const scenariosEl = $('scenarios');
@@ -115,20 +51,20 @@
     (v, vi) => `
     <div class="mf">
       <h3><span>${v.name}</span><span class="mono" id="mfVal${vi}"></span></h3>
-      <svg viewBox="0 0 300 130" role="img" aria-label="Kurva keanggotaan ${v.name}" id="mfSvg${vi}"></svg>
+      <svg viewBox="0 0 300 130" role="img" aria-label="Kurva ${v.name}" id="mfSvg${vi}"></svg>
       <ul class="degrees" id="mfDeg${vi}"></ul>
     </div>`
   ).join('');
 
-  const LOAD_NAMES = VARS[0].sets.map((s) => s.name);
-  const ACWR_NAMES = VARS[1].sets.map((s) => s.name);
-  const FAT_NAMES = VARS[2].sets.map((s) => s.name);
+  const LOAD_NAMES = BOOT.curves.load.sets.map((s) => s.name);
+  const ACWR_NAMES = BOOT.curves.acwr.sets.map((s) => s.name);
+  const FAT_NAMES = BOOT.curves.fat.sets.map((s) => s.name);
 
   $('matrices').innerHTML = LOAD_NAMES.map(
     (ln, i) => `
     <div class="matrix" id="mx${i}">
       <div class="matrix-title"><span>Beban ${ln}</span><span class="mono" id="mxMu${i}"></span></div>
-      <div class="grid" role="table" aria-label="Aturan untuk beban ${ln}">
+      <div class="grid" role="table" aria-label="Skenario untuk beban ${ln}">
         <div role="row" style="display:contents">
           <span class="h" role="columnheader"><span class="sr-only">Rasio Beban / Kelelahan</span></span>
           ${FAT_NAMES.map((f) => `<span class="h" role="columnheader">Lelah ${f}</span>`).join('')}
@@ -144,28 +80,26 @@
     </div>`
   ).join('');
 
-  function mfSvg(v, val, mu) {
+  function mfSvg(curveDef, val, mu, fmt) {
     const W = 300, H = 130, pl = 4, pr = 4, pt = 8, pb = 22, iw = W - pl - pr, ih = H - pt - pb;
-    const X = (x) => pl + ((x - v.min) / (v.max - v.min)) * iw;
+    const X = (x) => pl + ((x - curveDef.min) / (curveDef.max - curveDef.min)) * iw;
     const Y = (m) => pt + (1 - m) * ih;
     let s = `<line x1="${pl}" x2="${W - pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="${C.border}"/><line x1="${pl}" x2="${W - pr}" y1="${Y(1)}" y2="${Y(1)}" stroke="${C.border}" stroke-dasharray="3 3"/>`;
-    v.ticks.forEach((t) => {
-      s += `<text x="${X(t)}" y="${H - 4}" font-size="10" fill="${C.sub}" text-anchor="${t === v.min ? 'start' : t === v.max ? 'end' : 'middle'}" font-family="IBM Plex Mono">${v.fmt(t)}</text>`;
+    curveDef.ticks.forEach((t) => {
+      s += `<text x="${X(t)}" y="${H - 4}" font-size="10" fill="${C.sub}" text-anchor="${t === curveDef.min ? 'start' : t === curveDef.max ? 'end' : 'middle'}" font-family="IBM Plex Mono">${fmt(t)}</text>`;
     });
-    v.sets.forEach((set, si) => {
-      let d = '';
-      for (let p = 0; p <= 150; p++) {
-        const x = v.min + ((v.max - v.min) * p) / 150;
-        d += (p ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(set.fn(x)).toFixed(1);
-      }
+    curveDef.sets.forEach((set, si) => {
+      const color = SET_COLORS[si] || C.primary;
+      const d = set.points.map(([px, py], idx) => `${idx ? 'L' : 'M'}${X(px).toFixed(1)} ${Y(py).toFixed(1)}`).join('');
       const on = mu[si] > 0;
-      s += `<path d="${d}" fill="none" stroke="${set.color}" stroke-width="${on ? 2.2 : 1.4}" opacity="${on ? 1 : 0.45}" stroke-linejoin="round"/>`;
+      s += `<path d="${d}" fill="none" stroke="${color}" stroke-width="${on ? 2.2 : 1.4}" opacity="${on ? 1 : 0.45}" stroke-linejoin="round"/>`;
     });
     const xv = X(val);
     s += `<line x1="${xv}" x2="${xv}" y1="${pt - 4}" y2="${Y(0)}" stroke="${C.text}" stroke-width="1.5"/>`;
-    v.sets.forEach((set, si) => {
+    curveDef.sets.forEach((_, si) => {
+      const color = SET_COLORS[si] || C.primary;
       if (mu[si] > 0) {
-        s += `<line x1="${pl}" x2="${xv}" y1="${Y(mu[si])}" y2="${Y(mu[si])}" stroke="${set.color}" stroke-dasharray="2 3" opacity=".7"/><circle cx="${xv}" cy="${Y(mu[si])}" r="4" fill="#fff" stroke="${set.color}" stroke-width="2"/>`;
+        s += `<line x1="${pl}" x2="${xv}" y1="${Y(mu[si])}" y2="${Y(mu[si])}" stroke="${color}" stroke-dasharray="2 3" opacity=".7"/><circle cx="${xv}" cy="${Y(mu[si])}" r="4" fill="#fff" stroke="${color}" stroke-width="2"/>`;
       }
     });
     return s;
@@ -175,7 +109,7 @@
     const W = 420, H = 190, pl = 6, pr = 6, pt = 12, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
     const X = (z) => pl + (z / 100) * iw;
     const Y = (m) => pt + (1 - m) * ih;
-    let s = `<title>Kurva himpunan output kesiapan dan posisi nilai z tiap aturan</title>`;
+    let s = `<title>Kurva skor kesiapan dan posisi nilai tiap skenario</title>`;
     [[0, 35, '#FDF5F5'], [35, 60, '#FFFBF3'], [60, 80, '#F3FAF8'], [80, 100, '#F3F6FC']].forEach(([a, b, f]) => {
       s += `<rect x="${X(a)}" y="${pt}" width="${X(b) - X(a)}" height="${ih}" fill="${f}"/>`;
     });
@@ -183,97 +117,139 @@
     [0, 20, 40, 60, 80, 100].forEach((t) => {
       s += `<text x="${X(t)}" y="${H - 8}" font-size="10" fill="${C.sub}" text-anchor="${t === 0 ? 'start' : t === 100 ? 'end' : 'middle'}" font-family="IBM Plex Mono">${t}</text>`;
     });
-    Object.values(OUT).forEach((o) => {
-      let d = '';
-      for (let p = 0; p <= 200; p++) {
-        const z = p / 2;
-        d += (p ? 'L' : 'M') + X(z).toFixed(1) + ' ' + Y(o.fn(z)).toFixed(1);
-      }
-      s += `<path d="${d}" fill="none" stroke="${o.color}" stroke-width="1.8" opacity=".85"/>`;
+    Object.entries(BOOT.curves.output).forEach(([key, def]) => {
+      const color = OUT_COLORS[key] || C.primary;
+      const d = def.points.map(([px, py], idx) => `${idx ? 'L' : 'M'}${X(px).toFixed(1)} ${Y(py).toFixed(1)}`).join('');
+      s += `<path d="${d}" fill="none" stroke="${color}" stroke-width="1.8" opacity=".85"/>`;
     });
-    res.act.forEach((r) => {
-      const o = OUT[r.out];
-      s += `<line x1="${X(r.z)}" x2="${X(r.z)}" y1="${Y(r.a)}" y2="${Y(0)}" stroke="${o.color}" stroke-dasharray="2 3"/><circle cx="${X(r.z)}" cy="${Y(r.a)}" r="4" fill="#fff" stroke="${o.color}" stroke-width="2"/>`;
+    (res.active_rules || []).forEach((r) => {
+      const color = OUT_COLORS[r.output] || C.primary;
+      s += `<line x1="${X(r.z)}" x2="${X(r.z)}" y1="${Y(r.alpha)}" y2="${Y(0)}" stroke="${color}" stroke-dasharray="2 3"/><circle cx="${X(r.z)}" cy="${Y(r.alpha)}" r="4" fill="#fff" stroke="${color}" stroke-width="2"/>`;
     });
-    const xz = X(res.score);
-    s += `<line x1="${xz}" x2="${xz}" y1="${pt - 6}" y2="${Y(0)}" stroke="${C.primary}" stroke-width="2.5"/><rect x="${Math.min(Math.max(xz - 38, 0), W - 76)}" y="${pt - 2}" width="76" height="20" rx="4" fill="${C.primary}"/><text x="${Math.min(Math.max(xz, 38), W - 38)}" y="${pt + 12}" text-anchor="middle" font-size="11" font-weight="600" fill="#fff" font-family="IBM Plex Mono">Skor ${res.score.toFixed(1)}</text>`;
+    const xz = X(res.readiness_score);
+    s += `<line x1="${xz}" x2="${xz}" y1="${pt - 6}" y2="${Y(0)}" stroke="${C.primary}" stroke-width="2.5"/><rect x="${Math.min(Math.max(xz - 38, 0), W - 76)}" y="${pt - 2}" width="76" height="20" rx="4" fill="${C.primary}"/><text x="${Math.min(Math.max(xz, 38), W - 38)}" y="${pt + 12}" text-anchor="middle" font-size="11" font-weight="600" fill="#fff" font-family="IBM Plex Mono">Skor ${Number(res.readiness_score).toFixed(1)}</text>`;
     return s;
   }
 
-  function cond(r) {
-    return `<span class="cond">Beban <b>${LOAD_NAMES[r.i]}</b> · Rasio <b>${ACWR_NAMES[r.j]}</b> · Lelah <b>${FAT_NAMES[r.k]}</b></span>`;
-  }
-
-  function render() {
-    const res = compute(state);
+  function renderResult(res) {
     $('vLoad').textContent = Math.round(state.load);
     $('vAcwr').textContent = f2(state.acwr);
     $('vFat').textContent = state.fat.toFixed(1);
 
     VARS.forEach((v, vi) => {
-      const val = state[v.key], mu = res.mu[vi];
+      const val = state[v.key];
+      const mu = res.mu[v.muKey];
+      const curveDef = BOOT.curves[v.key];
       $('mfVal' + vi).textContent = v.fmt(val) + (v.unit ? ' ' + v.unit : '');
-      $('mfSvg' + vi).innerHTML = mfSvg(v, val, mu);
-      $('mfDeg' + vi).innerHTML = v.sets.map(
+      $('mfSvg' + vi).innerHTML = mfSvg(curveDef, val, mu, v.fmt);
+      $('mfDeg' + vi).innerHTML = curveDef.sets.map(
         (s, si) => `
-        <li class="${mu[si] ? '' : 'zero'}"><i class="sw" style="background:${s.color}"></i><span>${s.name}</span>
-        <span class="bar"><i style="width:${mu[si] * 100}%;background:${s.color}"></i></span><span class="mono">${f2(mu[si])}</span></li>`
+        <li class="${mu[si] ? '' : 'zero'}"><i class="sw" style="background:${SET_COLORS[si]}"></i><span>${s.name}</span>
+        <span class="bar"><i style="width:${mu[si] * 100}%;background:${SET_COLORS[si]}"></i></span><span class="mono">${Math.round(mu[si] * 100)}%</span></li>`
       ).join('');
     });
 
-    res.rules.forEach((r) => {
-      const el = $(`c${r.i}${r.j}${r.k}`), o = OUT[r.out];
-      el.querySelector('.out').textContent = 'R' + r.id + ' · ' + o.name.slice(0, 3).toUpperCase();
-      el.querySelector('.a').textContent = r.a > 0 ? Math.round(r.a * 100) + '%' : '—';
-      el.classList.toggle('on', r.a > 0);
-      el.style.setProperty('--c', o.color);
-      el.style.background = r.a > 0 ? `color-mix(in srgb, ${o.color} ${Math.round(6 + r.a * 22)}%, #fff)` : '';
+    (res.all_rules || []).forEach((r) => {
+      const el = $(`c${r.i}${r.j}${r.k}`);
+      if (!el) return;
+      const color = OUT_COLORS[r.output] || C.primary;
+      el.querySelector('.out').textContent = r.code + ' · ' + r.output_name.slice(0, 3).toUpperCase();
+      el.querySelector('.a').textContent = r.alpha > 0 ? Math.round(r.alpha * 100) + '%' : '—';
+      el.classList.toggle('on', r.alpha > 0);
+      el.style.setProperty('--c', color);
+      el.style.background = r.alpha > 0 ? `color-mix(in srgb, ${color} ${Math.round(6 + r.alpha * 22)}%, #fff)` : '';
     });
 
     LOAD_NAMES.forEach((_, i) => {
-      $('mxMu' + i).textContent = Math.round(res.mu[0][i] * 100) + '% cocok';
-      $('mx' + i).classList.toggle('dim', res.mu[0][i] === 0);
+      $('mxMu' + i).textContent = Math.round(res.mu.load[i] * 100) + '% cocok';
+      $('mx' + i).classList.toggle('dim', res.mu.load[i] === 0);
     });
 
-    $('activeRows').innerHTML = res.act.slice().sort((a, b) => b.a - a.a).map(
+    const act = res.active_rules || [];
+    $('activeRows').innerHTML = act.map(
       (r) => `
-      <tr><td class="mono">R${r.id}</td><td>${cond(r)}</td>
-      <td><span class="badge badge-${r.out === 'R' ? 'danger' : r.out === 'S' ? 'warn' : 'safe'}">Kesiapan ${OUT[r.out].name}</span></td>
-      <td class="num mono">${f3(r.a)}</td><td class="num mono">${f2(r.z)}</td><td class="num mono">${f2(r.a * r.z)}</td></tr>`
+      <tr><td class="mono">${r.code}</td><td><span class="cond">Beban <b>${r.load_set}</b> · Rasio <b>${r.acwr_set}</b> · Lelah <b>${r.fatigue_set}</b></span></td>
+      <td><span class="badge badge-${r.output === 'R' ? 'danger' : r.output === 'S' ? 'warn' : 'safe'}">Kesiapan ${r.output_name}</span></td>
+      <td class="num mono">${f3(r.alpha)}</td><td class="num mono">${f2(r.z)}</td><td class="num mono">${f2(r.alpha_z)}</td></tr>`
     ).join('');
 
-    $('num').textContent = f2(res.num);
-    $('den').textContent = f3(res.den);
-    $('zStar').textContent = res.score.toFixed(1);
-    $('expanded').textContent = '= (' + res.act.map((r) => `${f3(r.a)}×${f2(r.z)}`).join(' + ') + ') / (' + res.act.map((r) => f3(r.a)).join(' + ') + ')';
+    $('num').textContent = f2(res.numerator);
+    $('den').textContent = f3(res.denominator);
+    $('zStar').textContent = Number(res.readiness_score).toFixed(1);
+    $('expanded').textContent = '= (' + act.map((r) => `${f3(r.alpha)}×${f2(r.z)}`).join(' + ') + ') / (' + act.map((r) => f3(r.alpha)).join(' + ') + ')';
     $('outSvg').innerHTML = outSvg(res);
 
-    const sc = res.score, z = zoneOf(sc);
+    const sc = Number(res.readiness_score);
     $('score').textContent = sc.toFixed(1);
-    $('zoneBadge').className = 'badge badge-' + z.cls;
-    $('zoneBadge').textContent = z.label;
+    $('zoneBadge').className = 'badge ' + res.zone_badge;
+    $('zoneBadge').textContent = res.zone_label;
     $('mark').style.left = Math.min(100, Math.max(0, sc)) + '%';
-    $('ghostMark').style.left = todayScore + '%';
+    $('ghostMark').style.left = Math.min(100, Math.max(0, todayScore)) + '%';
 
     const d = sc - todayScore;
     $('delta').innerHTML = Math.abs(d) < 0.05
       ? `Sama dengan data hari ini <span class="mono">(${todayScore.toFixed(1)})</span>.`
       : `<b class="mono ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}</b> dibanding hari ini <span class="mono">(${todayScore.toFixed(1)})</span>. Garis tipis = posisi hari ini.`;
 
+    const toneCls = res.zone === 'ISTIRAHAT' ? 'danger' : res.zone === 'EASY' ? 'warn' : res.zone === 'NORMAL' ? 'safe' : '';
     const reco = $('reco');
-    reco.className = 'note ' + (z.cls === 'primary' ? '' : z.cls);
-    reco.innerHTML = `<strong>${z.title}</strong>${z.text}`;
+    reco.className = 'note ' + toneCls;
+    const overrideHtml = res.safety_flags?.override_applied && res.safety_flags?.override_reason
+      ? `<p style="margin-top:6px;font-size:12px;color:var(--muted)"><strong>Catatan keamanan:</strong> ${res.safety_flags.override_reason}</p>`
+      : '';
+    reco.innerHTML = `<strong>${res.zone_label}</strong>${res.prescription_text}${overrideHtml}`;
 
-    const top = res.act.reduce((m, r) => (r.a > m.a ? r : m), res.act[0]);
-    $('kvRules').textContent = `${res.act.length} dari 27`;
-    $('kvTop').textContent = top ? `Skenario #${top.id} (${Math.round(top.a * 100)}%)` : '—';
+    const top = act[0];
+    $('kvRules').textContent = `${act.length} dari 27`;
+    $('kvTop').textContent = top ? `Skenario #${top.id} (${Math.round(top.alpha * 100)}%)` : '—';
+  }
+
+  let debounceTimer = null;
+  let controller = null;
+
+  async function requestSimulation() {
+    if (!simulateUrl) return;
+    if (controller) controller.abort();
+    controller = new AbortController();
+
+    try {
+      const res = await fetch(simulateUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'X-CSRF-TOKEN': csrf,
+        },
+        body: JSON.stringify({
+          acute_load_7d: state.load,
+          acwr: state.acwr,
+          fatigue_index: state.fat,
+        }),
+        signal: controller.signal,
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      renderResult(data);
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        // biarkan tampilan terakhir tetap aktif
+      }
+    }
+  }
+
+  function scheduleSimulation() {
+    $('vLoad').textContent = Math.round(state.load);
+    $('vAcwr').textContent = f2(state.acwr);
+    $('vFat').textContent = state.fat.toFixed(1);
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(requestSimulation, 100);
   }
 
   function setState(v, id) {
     Object.assign(state, v);
     Object.keys(els).forEach((k) => { els[k].value = state[k]; });
     scenariosEl.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
-    render();
+    scheduleSimulation();
   }
 
   Object.keys(els).forEach((k) =>
@@ -281,7 +257,7 @@
       state[k] = parseFloat(e.target.value);
       const match = SCENARIOS.find((s) => Object.keys(s.v).every((key) => Math.abs(s.v[key] - state[key]) < 1e-6));
       scenariosEl.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(match ? b.dataset.id === match.id : false)));
-      render();
+      scheduleSimulation();
     })
   );
 
@@ -294,5 +270,6 @@
 
   $('resetBtn').addEventListener('click', () => setState(TODAY, 'today'));
 
-  render();
+  // Render awal langsung dari hasil server
+  renderResult(BOOT.initialResult);
 })();
